@@ -1,0 +1,727 @@
+// RADIO SPARROW SYSTEM - etap 4
+// ESP32-S3-N8R2 + PCM5102 (I2S) + DWA ekrany ILI9341 2.8" z dotykiem + jedno pokrętło
+//
+// Lewy ekran (sterowanie) - 5 zakładek: Radio, Lista, Ulubione, Korektor, Ustawienia
+// Prawy ekran (wyświetlacz) - 5 widoków: Zegar, Pogoda, Analizator (Technics), VU, Kaseta
+// Pogoda z Open-Meteo dla miasta ustawionego w pogoda.h (bez klucza).
+// Korektor 10-pasmowy (31 Hz - 16 kHz) działający na dźwięku, zapamiętywany po restarcie.
+//
+// Pokrętło:
+//   obrót                - głośność (w Liście: wybór stacji, w Korektorze: wartość wybranego pasma)
+//   krótkie wciśnięcie   - pauza / graj (podczas wyboru stacji: włącz wybraną od razu)
+//   długie wciśnięcie    - tryb wyboru stacji (obrót przełącza, wciśnięcie albo chwila bez ruchu zatwierdza)
+//   podwójne wciśnięcie  - następny widok prawego ekranu
+//
+// Biblioteki: LovyanGFX, ESP32-audioI2S (schreibfaul1, najnowsza z GitHuba)
+// Płytka: ESP32S3 Dev Module, PSRAM: QSPI PSRAM, Flash: 8MB, Partition: 8M with spiffs
+//
+// Twoje pliki (nie trafiają na GitHuba): sekrety.h, stacje.h, kalibracja.h, kalibracja2.h
+
+#include <WiFi.h>
+#include <time.h>
+#include "Audio.h"
+#include "piny.h"
+#include "lgfx_config.h"
+#include "podswietlenie.h"
+#include "enkoder.h"
+#include "stan.h"
+#include "ekran.h"
+#include "zakladki.h"
+#include "korektor.h"
+#include "prawy.h"
+#include "dioda.h"
+
+#if __has_include("sekrety.h")
+  #include "sekrety.h"
+#else
+  #error "Brak pliku sekrety.h - skopiuj sekrety_przyklad.h jako sekrety.h i wpisz dane Wi-Fi"
+#endif
+
+#if __has_include("kalibracja.h")
+  #include "kalibracja.h"
+#else
+  #include "kalibracja_przyklad.h"
+#endif
+#if __has_include("kalibracja2.h")
+  #include "kalibracja2.h"
+#else
+  #include "kalibracja2_przyklad.h"
+#endif
+
+#define WERSJA "v1.0"
+const char* STREFA_CZASU = "CET-1CEST,M3.5.0,M10.5.0/3";   // czas polski
+
+const uint32_t OPOZNIENIE_WYBORU       = 1500;   // ms bez kręcenia -> włącz wybraną stację
+const uint32_t OPOZNIENIE_WYBORU_LISTA = 3000;   // w zakładce Lista (czas na przeczytanie)
+const uint32_t POWROT_TRYBU            = 5000;   // tryb wyboru stacji bez kręcenia -> wraca głośność
+const uint32_t CZAS_OKIENKA            = 1500;   // jak długo widać okienko głośności
+
+Audio      audio;
+LGFX       tft;     // lewy ekran
+LGFX_Prawy tft2;    // prawy ekran
+
+// ---------- Odtwarzacz w osobnym zadaniu (rdzeń 0) ----------
+enum { AUDIO_POLACZ = 1, AUDIO_GLOSNOSC, AUDIO_STOP };
+struct PolecenieAudio { uint8_t typ; int16_t arg; };
+QueueHandle_t     kolejkaAudio;
+SemaphoreHandle_t mutexTytul;
+char              tytulBuf[256] = "";
+volatile bool     nowyTytul = false;
+uint32_t          tPolaczenia = 0;
+
+void wyslijAudio(uint8_t typ, int arg) {
+  PolecenieAudio p = {typ, (int16_t)arg};
+  xQueueSend(kolejkaAudio, &p, 0);
+}
+
+void zadanieAudio(void*) {
+  PolecenieAudio p;
+  for (;;) {
+    int polacz = -1;
+    while (xQueueReceive(kolejkaAudio, &p, 0) == pdTRUE) {
+      switch (p.typ) {
+        case AUDIO_POLACZ:   polacz = p.arg; break;        // liczy się tylko ostatnie
+        case AUDIO_GLOSNOSC: audio.setVolume(p.arg); break;
+        case AUDIO_STOP:     polacz = -1; audio.stopSong(); break;
+      }
+    }
+    if (polacz >= 0) audio.connecttohost(urlStacji(polacz));
+    audio.loop();
+    vTaskDelay(1);
+  }
+}
+
+// Flagi odświeżania - lewy ekran
+bool odswiezStacje = true, odswiezTytul = true, odswiezGlos = true;
+bool odswiezStan = true, odswiezPrzyciski = false, odswiezTresc = false, odswiezListe = false;
+bool nakladkaBrudna = false;    // okienko/podgląd pokrętła do przerysowania (max co 40 ms)
+bool odswiezEQ = false;
+// Flagi odświeżania - prawy ekran
+bool odswiezNaglowekP = true, odswiezWidok = false, odswiezGlosP = false;
+
+// ---------- Callback biblioteki audio (wywoływany z zadania audio) ----------
+void my_audio_info(Audio::msg_t m) {
+  switch (m.e) {
+    case Audio::evt_streamtitle:
+      xSemaphoreTake(mutexTytul, portMAX_DELAY);
+      strlcpy(tytulBuf, m.msg ? m.msg : "", sizeof(tytulBuf));
+      xSemaphoreGive(mutexTytul);
+      nowyTytul = true;
+      break;
+    case Audio::evt_spectrum:
+      ustawWidmo(m.vec1, m.vec2);
+      break;
+    case Audio::evt_vu:
+      if (m.vec1.size() >= 4) {
+        vuL = m.vec1[0]; vuP = m.vec1[1]; vuSzczytL = m.vec1[2]; vuSzczytP = m.vec1[3];
+        vuNowe = true;
+      }
+      break;
+    case Audio::evt_bitrate:
+      odswiezStan = true;
+      break;
+    default:
+      Serial.printf("%s: %s\n", m.s ? m.s : "audio", m.msg ? m.msg : "");
+      break;
+  }
+}
+
+// ---------- Pomocnicze ----------
+int usypianieZostalo() {
+  if (!usypianieMin) return 0;
+  int32_t ms = (int32_t)(usypianieMin * 60000UL) - (int32_t)(millis() - usypianieStart);
+  return ms > 0 ? (ms + 59999) / 60000 : 0;
+}
+
+int buforProcent() {
+  uint32_t r = audio.getInBufferSize();
+  return r ? audio.inBufferFilled() * 100 / r : 0;
+}
+
+int pokazywanaStacja() { return wybieranaStacja >= 0 ? wybieranaStacja : stacja; }
+bool gra() { return !pauza && audio.isRunning(); }
+
+void rysujStan() {
+  rysujPasekStanu(pokazywanaStacja(), liczbaStacji, audio.getCodecname(), audio.getBitRate(),
+                  pauza, usypianieZostalo(), wyciszony);
+}
+
+// =====================================================================
+//                       LEWY EKRAN - zakładki
+// =====================================================================
+void rysujZakladke() {
+  switch (zakladka) {
+    case Z_RADIO:
+      wyczyscTresc();
+      rysujGrupe(grupaNazwa(stacja));
+      rysujNazweStacji(nazwaStacji(stacja));
+      ustawTytul(tytul, true);
+      rysujInfoStrumienia(audio.getCodecname(), audio.getBitRate(), audio.getSampleRate(), buforProcent());
+      rysujPasekGlosnosci(glosnosc, 21, false, false);
+      for (int i = 0; i < 5; i++) rysujPrzycisk(i, pauza);
+      break;
+    case Z_LISTA:
+      listaPokazStacje(pokazywanaStacja());
+      rysujListe(stacja, wybieranaStacja);
+      break;
+    case Z_ULUBIONE:
+      rysujUlubione(stacja);
+      break;
+    case Z_KOREKTOR:
+      rysujKorektor();
+      break;
+    case Z_USTAWIENIA:
+      rysujUstawienia(audio.getCodecname(), audio.getBitRate(), audio.getSampleRate(), buforProcent(),
+                      WERSJA, blJasnosc, usypianieMin, usypianieZostalo());
+      break;
+  }
+}
+
+// Okienko / podgląd pokrętła na lewym ekranie (zależnie od zakładki)
+void pokazNakladke() {
+  if (zakladka == Z_RADIO) {                      // zakładka Radio ma własne elementy
+    if (wybieranaStacja >= 0) {
+      rysujGrupe(grupaNazwa(wybieranaStacja));
+      rysujNazweStacji(nazwaStacji(wybieranaStacja), TFT_WHITE);
+    }
+    odswiezGlos = true;
+    return;
+  }
+  if (wybieranaStacja >= 0) {
+    if (zakladka == Z_LISTA) { listaPokazStacje(wybieranaStacja); odswiezListeOszczednie(stacja, wybieranaStacja); }
+    else { toastStacja(wybieranaStacja, liczbaStacji, nazwaStacji(wybieranaStacja)); toastWidoczny = true; }
+  } else if (toastKoniec) {
+    toastPasek(glosnosc, 21, false);
+    toastWidoczny = true;
+  }
+}
+
+void schowajNakladke() {
+  toastKoniec = 0;
+  if (toastWidoczny) { toastWidoczny = false; rysujZakladke(); }
+}
+
+void zmienZakladke(int z) {
+  zakladka = (z % LICZBA_ZAKLADEK + LICZBA_ZAKLADEK) % LICZBA_ZAKLADEK;
+  toastWidoczny = false;
+  toastKoniec = 0;
+  eqEdycja = false;
+  rysujPasekZakladek(tft, IKONY_LEWE, zakladka);
+  rysujZakladke();
+  if (wybieranaStacja >= 0) pokazNakladke();
+}
+
+// =====================================================================
+//                       PRAWY EKRAN - widoki
+// =====================================================================
+void rysujWidokPrawy() {
+  switch (widok) {
+    case W_ZEGAR:      rysujZegar(true, nazwaStacji(stacja), glosnosc); break;
+    case W_POGODA:     rysujPogode(); break;
+    case W_KASETA:     rysujKasete(nazwaStacji(stacja), tytul); break;
+    case W_ANALIZATOR: rysujAnalizator(); break;
+    case W_VU:         rysujVU(nazwaStacji(stacja), tytul); break;
+  }
+}
+
+void zmienWidok(int w) {
+  widok = (w % LICZBA_WIDOKOW + LICZBA_WIDOKOW) % LICZBA_WIDOKOW;
+  rysujPasekZakladek(tft2, IKONY_PRAWE, widok);
+  rysujWidokPrawy();
+}
+
+// ---------- Sterowanie ----------
+void grajStacje(int n) {
+  if (liczbaStacji == 0) return;
+  stacja = (n % liczbaStacji + liczbaStacji) % liczbaStacji;
+  pauza  = false;
+  tytul  = "";
+  odswiezStacje = odswiezTytul = odswiezStan = odswiezPrzyciski = odswiezTresc = true;
+  odswiezNaglowekP = odswiezWidok = true;
+  Serial.printf("Stacja %d: %s\n", stacja + 1, urlStacji(stacja));
+  tPolaczenia = millis();
+  kasetaOdPoczatku();
+  wyslijAudio(AUDIO_POLACZ, stacja);
+}
+
+void ustawGlosnosc(int v) {
+  glosnosc  = constrain(v, 0, 21);
+  wyciszony = false;
+  wyslijAudio(AUDIO_GLOSNOSC, glosnosc);
+  odswiezGlos = odswiezStan = odswiezGlosP = true;
+}
+
+void przelaczWyciszenie() {
+  wyciszony = !wyciszony;
+  wyslijAudio(AUDIO_GLOSNOSC, wyciszony ? 0 : glosnosc);
+  odswiezStan = true;
+}
+
+void przelaczPauze() {
+  if (pauza) { grajStacje(stacja); return; }       // radio na żywo: wznowienie = ponowne połączenie
+  wyslijAudio(AUDIO_STOP, 0);
+  pauza = true;
+  odswiezPrzyciski = odswiezStan = true;
+}
+
+void ustawUsypianie(int minuty) {
+  usypianieMin   = minuty;
+  usypianieStart = millis();
+  odswiezStan = true;
+  if (zakladka == Z_USTAWIENIA) rysujUsypianieUst(usypianieMin, usypianieZostalo());
+}
+
+void sprawdzUsypianie() {
+  if (!usypianieMin || millis() - usypianieStart < usypianieMin * 60000UL) return;
+  usypianieMin = 0;
+  wyslijAudio(AUDIO_STOP, 0);
+  pauza = true;
+  jasnoscPrzedSnem = blJasnosc;
+  ustawJasnosc(0);
+  uspiony = true;
+  odswiezStan = odswiezPrzyciski = true;
+  if (zakladka == Z_USTAWIENIA) rysujUsypianieUst(0, 0);
+  Serial.println("Wylacznik czasowy: dobranoc");
+}
+
+void obudz() {
+  uspiony = false;
+  ustawJasnosc(jasnoscPrzedSnem);
+}
+
+// Podgląd stacji (zatwierdzany po chwili) - z pokrętła albo dotyku skali
+void wybierzStacje(int n) {
+  if (liczbaStacji == 0) return;
+  wybieranaStacja = (n % liczbaStacji + liczbaStacji) % liczbaStacji;
+  tWyboru = millis();
+  nakladkaBrudna = true;
+  odswiezStan = odswiezNaglowekP = true;
+}
+
+void zakonczWybor() {
+  int s = wybieranaStacja;
+  wybieranaStacja = -1;
+  trybEnk = TRYB_GLOSNOSC;
+  if (s >= 0 && s != stacja) grajStacje(s);
+  else { odswiezStacje = odswiezStan = odswiezTresc = odswiezNaglowekP = true; }
+  schowajNakladke();
+  if (zakladka == Z_LISTA)  odswiezListe = true;      // zdejmij białą ramkę wyboru
+  if (zakladka == Z_RADIO)  rysujGrupe(grupaNazwa(stacja));
+}
+
+// Chwilowe okienko głośności
+void pokazGlosnoscChwilowo() {
+  if (zakladka == Z_RADIO) { odswiezGlos = true; return; }
+  if (wybieranaStacja >= 0) return;
+  toastKoniec = millis() + CZAS_OKIENKA;
+  nakladkaBrudna = true;
+}
+
+// =====================================================================
+//                               DOTYK
+// =====================================================================
+// Lewy ekran
+void klikniecieLewy(int x, int y) {
+  int z = ktoraZakladka(x, y);
+  if (z >= 0) { zmienZakladke(z); return; }
+
+  switch (zakladka) {
+    case Z_RADIO:
+      if (y >= Y_STACJA && y < Y_STACJA + H_STACJA) { zmienZakladke(Z_LISTA); return; }  // nazwa -> lista
+      switch (ktoryPrzycisk(x, y)) {
+        case 0: grajStacje(stacja - 1);      break;
+        case 1: ustawGlosnosc(glosnosc - 1); break;
+        case 2: przelaczPauze();             break;
+        case 3: ustawGlosnosc(glosnosc + 1); break;
+        case 4: grajStacje(stacja + 1);      break;
+        default: break;
+      }
+      break;
+    case Z_LISTA: {
+      int n = listaDotyk(y);
+      if (n >= 0) { wybieranaStacja = -1; trybEnk = TRYB_GLOSNOSC; grajStacje(n); }
+      break;
+    }
+    case Z_ULUBIONE: {
+      int n = ulubioneDotyk(x, y);
+      if (n >= 0) grajStacje(n);
+      break;
+    }
+    case Z_KOREKTOR: {
+      int a, b;
+      int r = korektorDotyk(x, y, a, b);
+      if (r == 1) { eqPasmo = a; eqUstawPasmo(a, b); odswiezEQ = true; }
+      if (r == 2) { eqUstawPreset(a); odswiezEQ = true; }
+      break;
+    }
+    case Z_USTAWIENIA: {
+      int w;
+      int r = ustawieniaDotyk(x, y, w);
+      if (r == 1) { ustawJasnosc(w); rysujJasnoscUst(blJasnosc); }
+      if (r == 2) ustawUsypianie(w);
+      break;
+    }
+    default: break;
+  }
+}
+
+void obsluzDotykLewy() {
+  static bool     wcisniety = false, przeciaganie = false, pominKlik = false;
+  static int      x0, y0, yOst;
+  static uint32_t tOstatni = 0;
+
+  int32_t x, y;
+  if (tft.getTouch(&x, &y)) {
+    tOstatni = millis();
+    if (!wcisniety) {                        // początek dotyku
+      wcisniety = true; przeciaganie = false; pominKlik = false;
+      x0 = x; y0 = y; yOst = y;
+      if (uspiony) { obudz(); pominKlik = true; }
+      return;
+    }
+    if (pominKlik) return;
+    // Przeciąganie listy
+    if (zakladka == Z_LISTA && y0 >= Y_LISTY && y0 < Y_ZAKL - 4) {
+      if (!przeciaganie && abs(y - y0) > 12) przeciaganie = true;
+      if (przeciaganie) {
+        int kroki = (yOst - y) / H_WIERSZA;
+        if (kroki) { listaPrzewin(kroki); yOst -= kroki * H_WIERSZA; odswiezListe = true; }
+      }
+    }
+    // Przesuwanie suwaka jasności
+    if (zakladka == Z_USTAWIENIA) {
+      int w;
+      if (ustawieniaDotyk(x, y, w) == 1 && abs(w - blJasnosc) > 3) { ustawJasnosc(w); rysujJasnoscUst(blJasnosc); }
+    }
+    // Przesuwanie suwaków korektora
+    if (zakladka == Z_KOREKTOR) {
+      int a, b;
+      if (korektorDotyk(x, y, a, b) == 1 && (a != eqPasmo || b != eqZysk[a])) {
+        przeciaganie = true;
+        eqPasmo = a; eqUstawPasmo(a, b); odswiezEQ = true;
+      }
+    }
+    return;
+  }
+  // Puszczenie (z tolerancją na chwilowe zaniki odczytu)
+  if (wcisniety && millis() - tOstatni > 60) {
+    wcisniety = false;
+    if (!przeciaganie && !pominKlik) klikniecieLewy(x0, y0);
+  }
+}
+
+// Prawy ekran
+void klikniecieprawy(int x, int y) {
+  int w = ktoryWidok(x, y);
+  if (w >= 0) { zmienWidok(w); return; }
+  if (y > H_PASEK) zmienWidok(widok + 1);                       // dotknięcie widoku = następny widok
+}
+
+void obsluzDotykPrawy() {
+  static bool     wcisniety = false, pominKlik = false;
+  static int      x0, y0;
+  static uint32_t tOstatni = 0;
+
+  int32_t x, y;
+  if (tft2.getTouch(&x, &y)) {
+    tOstatni = millis();
+    if (!wcisniety) {
+      wcisniety = true; pominKlik = false;
+      x0 = x; y0 = y;
+      if (uspiony) { obudz(); pominKlik = true; }
+    }
+    return;
+  }
+  if (wcisniety && millis() - tOstatni > 60) {
+    wcisniety = false;
+    if (!pominKlik) klikniecieprawy(x0, y0);
+  }
+}
+
+void obsluzDotyk() {
+  static uint32_t tCzytania = 0;
+  if (millis() - tCzytania < 15) return;        // odczyt dotyku co 15 ms
+  tCzytania = millis();
+  obsluzDotykLewy();
+  obsluzDotykPrawy();
+}
+
+// =====================================================================
+//                              POKRĘTŁO
+// =====================================================================
+void obsluzPokretlo() {
+  int k = enk.kroki();
+  ZdarzeniePrzycisku p = enk.przycisk();
+  if (uspiony && (k || p != PRZ_BRAK)) { obudz(); return; }
+
+  if (k) {
+    tEnkoder = millis();
+    if (trybEnk == TRYB_STACJE || zakladka == Z_LISTA) {
+      wybierzStacje(pokazywanaStacja() + k);
+    } else if (zakladka == Z_KOREKTOR) {
+      eqUstawPasmo(eqPasmo, eqZysk[eqPasmo] + k);
+      odswiezEQ = true;
+    } else {
+      ustawGlosnosc(glosnosc + k);
+      pokazGlosnoscChwilowo();
+    }
+  }
+
+  // Zatwierdzenie wybranej stacji po chwili bez kręcenia
+  uint32_t opoznienie = (zakladka == Z_LISTA) ? OPOZNIENIE_WYBORU_LISTA : OPOZNIENIE_WYBORU;
+  if (wybieranaStacja >= 0 && millis() - tWyboru > opoznienie) zakonczWybor();
+
+  switch (p) {
+    case PRZ_KROTKO:
+      if (wybieranaStacja >= 0) zakonczWybor();            // włącz wybraną od razu
+      else                      przelaczPauze();
+      break;
+    case PRZ_DLUGO:
+      if (trybEnk == TRYB_STACJE) { zakonczWybor(); break; }
+      trybEnk  = TRYB_STACJE;
+      tEnkoder = millis();
+      wybierzStacje(stacja);                               // zaczynamy od grającej
+      break;
+    case PRZ_PODWOJNE:
+      zmienWidok(widok + 1);
+      break;
+    default: break;
+  }
+
+  // Tryb wyboru bez kręcenia -> powrót do głośności
+  if (trybEnk == TRYB_STACJE && wybieranaStacja < 0 && millis() - tEnkoder > POWROT_TRYBU) trybEnk = TRYB_GLOSNOSC;
+}
+
+// ---------- Serial Monitor ----------
+// + / - głośność, n / p stacja, [ / ] jasność, spacja pauza, t / T zakładka, w / W widok, m wyciszenie
+void obsluzSerial() {
+  if (!Serial.available()) return;
+  char c = Serial.read();
+  if (c == '[') { ustawJasnosc(blJasnosc - 25); Serial.printf("Jasnosc: %d\n", blJasnosc); }
+  if (c == ']') { ustawJasnosc(blJasnosc + 25); Serial.printf("Jasnosc: %d\n", blJasnosc); }
+  if (c == '+') ustawGlosnosc(glosnosc + 1);
+  if (c == '-') ustawGlosnosc(glosnosc - 1);
+  if (c == 'n') grajStacje(stacja + 1);
+  if (c == 'p') grajStacje(stacja - 1);
+  if (c == ' ') przelaczPauze();
+  if (c == 't') zmienZakladke(zakladka + 1);
+  if (c == 'T') zmienZakladke(zakladka - 1);
+  if (c == 'w') zmienWidok(widok + 1);
+  if (c == 'W') zmienWidok(widok - 1);
+  if (c == 'm') przelaczWyciszenie();
+}
+
+// ---------- Dioda RGB: wskaźnik stanu ----------
+void aktualizujDiode() {
+  static uint32_t t0 = 0;
+  if (millis() - t0 < 100) return;
+  t0 = millis();
+  if (uspiony)                              diodaPokaz(D_USPIONE);
+  else if (WiFi.status() != WL_CONNECTED)   diodaPokaz(D_BRAK_WIFI);
+  else if (pauza)                           diodaPokaz(D_PAUZA);
+  else if (wyciszony)                       diodaPokaz(D_WYCISZONE);
+  else if (!audio.isRunning())              diodaPokaz(millis() - tPolaczenia < 15000 ? D_LACZENIE : D_BLAD_STACJI);
+  else if (buforProcent() < 15)             diodaPokaz(D_SLABY_BUFOR);
+  else                                      diodaPokaz(D_GRA);
+}
+
+// =====================================================================
+//                         ODŚWIEŻANIE EKRANÓW
+// =====================================================================
+void odswiezLewy(bool sekunda) {
+  static uint32_t tStan = 0, tNakl = 0;
+
+  if ((odswiezStan && millis() - tStan > 150) || sekunda) { odswiezStan = false; tStan = millis(); rysujStan(); }
+
+  if (toastKoniec && (int32_t)(millis() - toastKoniec) > 0 && wybieranaStacja < 0) schowajNakladke();
+  if (nakladkaBrudna && millis() - tNakl > 40) { nakladkaBrudna = false; tNakl = millis(); pokazNakladke(); }
+
+  if (!toastWidoczny) {
+    switch (zakladka) {
+      case Z_RADIO:
+        if (odswiezStacje && wybieranaStacja < 0) { rysujGrupe(grupaNazwa(stacja)); rysujNazweStacji(nazwaStacji(stacja)); }
+        if (odswiezTytul) ustawTytul(tytul, true);
+        if (odswiezGlos)  rysujPasekGlosnosci(glosnosc, 21, false, false);
+        if (odswiezPrzyciski) rysujPrzycisk(2, pauza);
+        if (sekunda) rysujInfoStrumienia(audio.getCodecname(), audio.getBitRate(), audio.getSampleRate(), buforProcent());
+        animujTytul();
+        break;
+      case Z_LISTA:
+        if (odswiezTresc) listaPokazStacje(stacja);
+        if (odswiezTresc || odswiezListe) odswiezListeOszczednie(stacja, wybieranaStacja);
+        break;
+      case Z_ULUBIONE:
+        if (odswiezTresc) rysujUlubione(stacja);
+        break;
+      case Z_KOREKTOR:
+        if (odswiezEQ) { rysujNaglowekEQ(); rysujSuwakiEQ(); rysujPresetyEQ(); }
+        break;
+      case Z_USTAWIENIA:
+        if (sekunda) {
+          rysujUstawieniaInfo(audio.getCodecname(), audio.getBitRate(), audio.getSampleRate(), buforProcent(), WERSJA);
+          if (usypianieMin) rysujUsypianieUst(usypianieMin, usypianieZostalo());
+        }
+        break;
+    }
+    odswiezStacje = odswiezGlos = odswiezPrzyciski = odswiezTresc = odswiezListe = odswiezEQ = false;
+  }
+}
+
+void odswiezPrawy() {
+  static uint32_t tZegar = 0;
+  static int ostatniaPokazywana = -2;
+
+  bool nowaPogoda = odbierzPogode();
+  if (nowaPogoda) odswiezNaglowekP = true;
+  if (pokazywanaStacja() != ostatniaPokazywana) { ostatniaPokazywana = pokazywanaStacja(); odswiezNaglowekP = true; }
+  if (odswiezNaglowekP) {
+    odswiezNaglowekP = false;
+    rysujNaglowekPrawy(nazwaStacji(pokazywanaStacja()), wybieranaStacja >= 0);
+  }
+
+  switch (widok) {
+    case W_ZEGAR:
+      if (odswiezWidok || odswiezGlosP) rysujStopkeZegara(nazwaStacji(stacja), glosnosc);
+      if (millis() - tZegar > 200) { tZegar = millis(); rysujZegar(false, nazwaStacji(stacja), glosnosc); }
+      break;
+    case W_POGODA:
+      if (nowaPogoda) rysujPogode();
+      break;
+    case W_KASETA:
+      if (odswiezWidok || odswiezTytul) rysujNaklejke(nazwaStacji(stacja), tytul);
+      animujKasete(gra() && !wyciszony);
+      break;
+    case W_ANALIZATOR:
+      break;                                       // klatkaAnalizatora() niżej
+    case W_VU:
+      if (odswiezWidok || odswiezTytul) rysujStopkeVU(nazwaStacji(stacja), tytul);
+      rysujIgly();
+      break;
+  }
+  odswiezWidok = odswiezGlosP = false;
+  klatkaAnalizatora(!gra() || wyciszony || uspiony, widok == W_ANALIZATOR);
+}
+
+void odswiezEkrany() {
+  static uint32_t tSek = 0;
+  bool sekunda = millis() - tSek > 1000;
+  if (sekunda) tSek = millis();
+
+  if (nowyTytul) {
+    xSemaphoreTake(mutexTytul, portMAX_DELAY);
+    tytul = tytulBuf;
+    xSemaphoreGive(mutexTytul);
+    nowyTytul = false;
+    odswiezTytul = true;
+    kasetaOdPoczatku();                          // nowy utwór = taśma od początku
+  }
+  odswiezLewy(sekunda);
+  odswiezPrawy();
+  odswiezTytul = false;
+}
+
+// =====================================================================
+//                           SETUP / LOOP
+// =====================================================================
+void kalibruj(lgfx::LGFX_Device& d, uint16_t* kal, int nr) {
+  bool brak = true;
+  for (int i = 0; i < 8; i++) if (kal[i]) brak = false;
+  if (brak) {
+    d.fillScreen(TFT_BLACK);
+    d.setTextColor(TFT_WHITE);
+    d.setTextDatum(middle_center);
+    d.setFont(&fonts::Font2);
+    d.drawString("Kalibracja: dotknij strzalek", d.width() / 2, d.height() / 2);
+    d.calibrateTouch(kal, TFT_WHITE, TFT_BLACK, 20);
+    Serial.printf("Kalibracja ekranu %d: {", nr);
+    for (int i = 0; i < 8; i++) { Serial.print(kal[i]); if (i < 7) Serial.print(", "); }
+    Serial.printf("}   <- wpisz do %s\n", nr == 1 ? "kalibracja.h" : "kalibracja2.h");
+    d.fillScreen(TFT_BLACK);
+  }
+  d.setTouchCalibrate(kal);
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(300);
+  Serial.printf("PSRAM: %u bajtow\n", ESP.getPsramSize());
+  przygotujListe();
+  Serial.printf("Stacji na liscie: %d\n", liczbaStacji);
+  eqWczytaj();
+
+  // Oba dotyki mają osobne CS - oba wyłączone, zanim ruszy którykolwiek
+  pinMode(PIN_T_CS, OUTPUT); digitalWrite(PIN_T_CS, HIGH);
+  pinMode(P2_T_CS, OUTPUT);  digitalWrite(P2_T_CS, HIGH);
+
+  tft.init();
+  tft.setRotation(ROTACJA_EKRANU1);
+  tft2.init();
+  tft2.setRotation(ROTACJA_EKRANU2);
+  tft.fillScreen(TFT_BLACK);
+  tft2.fillScreen(TFT_BLACK);
+  startPodswietlenia(200);
+  enk.start();
+
+  kalibruj(tft, KALIBRACJA, 1);
+  kalibruj(tft2, KALIBRACJA2, 2);
+
+  // Ekran startowy na obu ekranach podczas łączenia z Wi-Fi (min. 2,5 s)
+  uint32_t tStart = millis();
+  ekranStartowy(tft, WERSJA);
+  ekranStartowy(tft2, WERSJA);
+  napisStartowy(tft, "Laczenie z Wi-Fi...");
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  while (WiFi.status() != WL_CONNECTED) { klatkaStartowa(tft); klatkaStartowa(tft2); diodaPokaz(D_LACZENIE); delay(40); }
+  Serial.printf("Wi-Fi OK, IP: %s\n", WiFi.localIP().toString().c_str());
+  napisStartowy(tft, "Wi-Fi OK  " + WiFi.localIP().toString());
+  napisStartowy(tft2, POGODA_MIASTO);
+  while (millis() - tStart < 2500) { klatkaStartowa(tft); klatkaStartowa(tft2); delay(40); }
+
+  configTzTime(STREFA_CZASU, "pool.ntp.org", "time.google.com");
+  startPogody();
+
+  startEkranu();
+  tft.fillScreen(TFT_BLACK);
+  tft2.fillScreen(TFT_BLACK);
+  zmienZakladke(Z_RADIO);
+  zmienWidok(W_ZEGAR);
+
+  Audio::audio_info_callback = my_audio_info;
+  audio.settings.SPECTRUM   = true;    // analizator widma
+  audio.settings.VU_LEVEL   = true;    // wskaźnik VU
+  audio.settings.IIR_FILTER = false;   // wbudowany 3-pasmowy filtr wyłączony - mamy własny korektor
+  audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT);
+  audio.setVolume(glosnosc);
+
+  kolejkaAudio = xQueueCreate(16, sizeof(PolecenieAudio));
+  mutexTytul   = xSemaphoreCreateMutex();
+  xTaskCreatePinnedToCore(zadanieAudio, "audio", 12288, nullptr, 2, nullptr, 0);
+
+  grajStacje(0);
+}
+
+void loop() {
+  obsluzDotyk();
+  obsluzPokretlo();
+  obsluzSerial();
+  sprawdzUsypianie();
+  eqZapiszJesliTrzeba();
+  aktualizujDiode();
+  odswiezEkrany();
+
+  // Ponowne łączenie po zerwaniu Wi-Fi lub strumienia
+  static uint32_t sprawdzWifi = 0;
+  if (millis() - sprawdzWifi > 10000) {
+    sprawdzWifi = millis();
+    if (WiFi.status() != WL_CONNECTED) {
+      Serial.println("Wi-Fi zerwane, lacze ponownie...");
+      WiFi.reconnect();
+    } else if (!pauza && !audio.isRunning() && millis() - tPolaczenia > 15000) {
+      grajStacje(stacja);
+    }
+  }
+
+  vTaskDelay(2);
+}
