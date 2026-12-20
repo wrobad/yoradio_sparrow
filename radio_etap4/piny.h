@@ -67,4 +67,4 @@
 // lewa listwa: 46
 // prawa listwa: 47, 21, 19, 20 (linie natywnego USB - wolno, jeśli wgrywasz przez gniazdo COM/UART)
 //
-// Nie używać: 0, 45 (piny startowe), 43, 44 (TX/RX - programowanie), 48, 26-32 (pamięć Flash/PSRAM)
+// Nie używać: 0, 45 (piny startowe), 43, 44 (TX/RX - programowanie), 26-32 (pamięć Flash/PSRAM)
