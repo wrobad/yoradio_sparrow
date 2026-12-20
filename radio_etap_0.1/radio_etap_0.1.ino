@@ -1,4 +1,4 @@
-// RADIO SPARROW SYSTEM - etap 1
+// RADIO SPARROW SYSTEM - etap 0.1
 // ESP32-S3-N8R2 + PCM5102 (I2S) + DWA ekrany ILI9341 2.8" z dotykiem + jedno pokrętło
 //
 // Lewy ekran (sterowanie) - 5 zakładek: Radio, Lista, Ulubione, Korektor, Ustawienia

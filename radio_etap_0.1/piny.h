@@ -2,7 +2,7 @@
 //   WSZYSTKIE PINY RADIA W JEDNYM MIEJSCU  (ESP32-S3-N8R2)
 //   Zmieniasz podłączenie -> zmieniasz tylko ten plik.
 //
-//   UWAGA: etap 1 - piny ustalone 2026-12-20 (radio zmontowane w obudowie 1)
+//   UWAGA: etap 0.1 - piny ustalone 2026-12-20 (radio zmontowane w obudowie 1)
 //   w nowej obudowie (dwa ekrany 2.8" + jedno pokrętło).
 // =====================================================================
 #pragma once
