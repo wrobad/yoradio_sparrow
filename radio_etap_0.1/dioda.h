@@ -29,7 +29,11 @@ enum StanDiody { D_GRA, D_SLABY_BUFOR, D_LACZENIE, D_BRAK_WIFI, D_BLAD_STACJI, D
 
 inline void diodaPokaz(StanDiody s) {
 #if DIODA_NIEBIESKA
-  diodaUstaw(0, 0, s == D_USPIONE ? 0 : 255);
+  // Pełna jasność bez skalowania: przy 255 WS2812 nie miga (brak PWM),
+  // więc nie wprowadza pisku do zasilania DAC-a.
+  if (PIN_RGB < 0) return;
+  uint32_t k = (s == D_USPIONE) ? 0 : 255;
+  if (k != diodaKolor) { diodaKolor = k; rgbLedWrite(PIN_RGB, 0, 0, k); }
   return;
 #endif
   bool miga = (millis() / 400) % 2;            // miganie co 0,4 s

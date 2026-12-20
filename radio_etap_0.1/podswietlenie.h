@@ -5,7 +5,7 @@
 #include <Arduino.h>
 #include "piny.h"
 
-#define BL_FREQ      5000   // Hz
+#define BL_FREQ      25000  // Hz (powyżej słyszalnego - 5 kHz dawało pisk w głośnikach)
 #define BL_ROZDZ     8      // bitów -> jasność 0..255
 #define BL_WSPOLNY   (P2_BL == PIN_TFT_BL)
 
