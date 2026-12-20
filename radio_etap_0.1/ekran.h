@@ -217,42 +217,51 @@ inline int ktoraZakladka(int x, int y) {       // -1 = poza paskiem
 }
 
 // ---------- Pasek stanu ----------
+static LGFX_Sprite sprPasek(&tft);
+static bool sprPasekOk = false;
+
 inline void rysujPasekStanu(int nr, int ile, const char* kodek, uint32_t bitrate, bool pauza, int usypianieZostalo, bool wycisz = false) {
   char buf[24];
-  tft.fillRect(0, 0, E_W, H_PASEK, kol::pasek);
-  tft.setFont(&fonts::Font2);
+  if (!sprPasekOk) {                             // rysujemy w pamięci i wysyłamy naraz - bez migania
+    sprPasek.setPsram(true); sprPasek.setColorDepth(16);
+    sprPasekOk = sprPasek.createSprite(E_W, H_PASEK) != nullptr;
+  }
+  lgfx::LovyanGFX& d = sprPasekOk ? (lgfx::LovyanGFX&)sprPasek : (lgfx::LovyanGFX&)tft;
+  d.fillRect(0, 0, E_W, H_PASEK, kol::pasek);
+  d.setFont(&fonts::Font2);
 
   struct tm t;
   if (getLocalTime(&t, 0)) strftime(buf, sizeof(buf), "%H:%M", &t);
   else strcpy(buf, "--:--");
-  tft.setTextColor(TFT_WHITE, kol::pasek);
-  tft.setTextDatum(middle_left);
-  tft.drawString(buf, 6, H_PASEK / 2);
+  d.setTextColor(TFT_WHITE, kol::pasek);
+  d.setTextDatum(middle_left);
+  d.drawString(buf, 6, H_PASEK / 2);
 
   if (wycisz)           snprintf(buf, sizeof(buf), "WYCISZONE");
   else if (pauza)       snprintf(buf, sizeof(buf), "PAUZA");
   else if (bitrate > 0) snprintf(buf, sizeof(buf), "%s %uk", kodek ? kodek : "", (unsigned)(bitrate / 1000));
   else                  snprintf(buf, sizeof(buf), "%s", kodek ? kodek : "");
-  tft.setTextColor((pauza || wycisz) ? kol::zolty : kol::jasnyNieb, kol::pasek);
-  tft.setTextDatum(middle_center);
-  tft.drawString(buf, 130, H_PASEK / 2);
+  d.setTextColor((pauza || wycisz) ? kol::zolty : kol::jasnyNieb, kol::pasek);
+  d.setTextDatum(middle_center);
+  d.drawString(buf, 130, H_PASEK / 2);
 
   if (usypianieZostalo > 0) {                    // wyłącznik czasowy
     snprintf(buf, sizeof(buf), "Zz%d", usypianieZostalo);
-    tft.setTextColor(kol::zolty, kol::pasek);
-    tft.drawString(buf, 195, H_PASEK / 2);
+    d.setTextColor(kol::zolty, kol::pasek);
+    d.drawString(buf, 195, H_PASEK / 2);
   }
 
   snprintf(buf, sizeof(buf), "%d/%d", nr + 1, ile);
-  tft.setTextColor(kol::morski, kol::pasek);
-  tft.drawString(buf, 250, H_PASEK / 2);
+  d.setTextColor(kol::morski, kol::pasek);
+  d.drawString(buf, 250, H_PASEK / 2);
 
   int rssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -127;
   int kreski = rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -75 ? 2 : rssi > -85 ? 1 : 0;
   for (int i = 0; i < 4; i++) {
     int h = 4 + i * 4;
-    tft.fillRect(290 + i * 6, 17 - h, 4, h, i < kreski ? kol::wifiOn : kol::wifiOff);
+    d.fillRect(290 + i * 6, 17 - h, 4, h, i < kreski ? kol::wifiOn : kol::wifiOff);
   }
+  if (sprPasekOk) sprPasek.pushSprite(0, 0);
 }
 
 inline void wyczyscTresc()  { tft.fillRect(0, Y_TRESC, E_W, H_TRESC, TFT_BLACK); }
@@ -328,21 +337,31 @@ inline void rysujGrupe(const char* nazwa) {
 }
 
 // Dane strumienia pod tytułem: kodek, bitrate, próbkowanie i zapełnienie bufora
+static LGFX_Sprite sprInfo(&tft);
+static bool sprInfoOk = false;
+
 inline void rysujInfoStrumienia(const char* kodek, uint32_t bitrate, uint32_t probkowanie, int buforProc) {
   char buf[40];
-  tft.fillRect(0, Y_INFO, E_W, H_INFO, TFT_BLACK);
+  if (!sprInfoOk) {                              // rysujemy w pamięci i wysyłamy naraz - bez migania
+    sprInfo.setPsram(true); sprInfo.setColorDepth(16);
+    sprInfoOk = sprInfo.createSprite(E_W, H_INFO) != nullptr;
+  }
+  lgfx::LovyanGFX& d = sprInfoOk ? (lgfx::LovyanGFX&)sprInfo : (lgfx::LovyanGFX&)tft;
+  const int y0 = sprInfoOk ? 0 : Y_INFO;
+  d.fillRect(0, y0, E_W, H_INFO, TFT_BLACK);
   if (bitrate > 0)
     snprintf(buf, sizeof(buf), "%s  %u kb/s  %u,%u kHz", kodek ? kodek : "", (unsigned)(bitrate / 1000),
              (unsigned)(probkowanie / 1000), (unsigned)(probkowanie % 1000 / 100));
   else
     snprintf(buf, sizeof(buf), "%s", kodek ? kodek : "");
-  tft.setFont(&fonts::Font2);
-  tft.setTextColor(kol::szary, TFT_BLACK);
-  tft.setTextDatum(middle_left);
-  tft.drawString(buf, 8, Y_INFO + H_INFO / 2);
+  d.setFont(&fonts::Font2);
+  d.setTextColor(kol::szary, TFT_BLACK);
+  d.setTextDatum(middle_left);
+  d.drawString(buf, 8, y0 + H_INFO / 2);
   snprintf(buf, sizeof(buf), "bufor %d%%", constrain(buforProc, 0, 100));
-  tft.setTextDatum(middle_right);
-  tft.drawString(buf, E_W - 8, Y_INFO + H_INFO / 2);
+  d.setTextDatum(middle_right);
+  d.drawString(buf, E_W - 8, y0 + H_INFO / 2);
+  if (sprInfoOk) sprInfo.pushSprite(0, Y_INFO);
 }
 
 // ---------- Tytuł: wykonawca (stały) + utwór (przewijany) ----------
