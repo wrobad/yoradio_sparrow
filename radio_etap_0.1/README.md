@@ -23,6 +23,7 @@ na dole, dotknięciem samego widoku (następny) albo podwójnym wciśnięciem po
 | krótkie wciśnięcie | pauza / graj; podczas wyboru stacji: włącz wybraną od razu |
 | długie wciśnięcie | tryb wyboru stacji: obrót przełącza, wciśnięcie albo 1,5 s bez ruchu zatwierdza |
 | podwójne wciśnięcie | następny widok prawego ekranu |
+| przytrzymanie 3 s | wyłączenie: „Do widzenia”, ekrany i dioda gasną, ESP w głębokim śnie; wciśnięcie pokrętła włącza radio z ostatnią stacją i głośnością |
 
 Jasność obu ekranów ustawia się suwakiem w zakładce Ustawienia.
 

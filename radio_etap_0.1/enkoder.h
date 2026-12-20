@@ -11,8 +11,9 @@
 #define ENC_KIERUNEK    1     // jeśli kręci odwrotnie → -1
 #define ENC_DLUGIE_MS   800   // długie naciśnięcie
 #define ENC_PODWOJNE_MS 350   // maks. odstęp podwójnego kliknięcia
+#define ENC_WYLACZ_MS   3000  // przytrzymanie = wyłączenie radia
 
-enum ZdarzeniePrzycisku { PRZ_BRAK, PRZ_KROTKO, PRZ_PODWOJNE, PRZ_DLUGO };
+enum ZdarzeniePrzycisku { PRZ_BRAK, PRZ_KROTKO, PRZ_PODWOJNE, PRZ_DLUGO, PRZ_WYLACZ };
 
 class Enkoder {
 public:
@@ -47,6 +48,7 @@ public:
       if (stabilny == LOW) {
         tWcisniecia = t;
         dlugieZgloszone = false;
+        wylaczZgloszone = false;
       } else if (!dlugieZgloszone) {
         if (czekaNaDrugi && t - tKliku < ENC_PODWOJNE_MS) { czekaNaDrugi = false; return PRZ_PODWOJNE; }
         czekaNaDrugi = true;
@@ -57,6 +59,10 @@ public:
       dlugieZgloszone = true;
       czekaNaDrugi = false;
       return PRZ_DLUGO;
+    }
+    if (stabilny == LOW && dlugieZgloszone && !wylaczZgloszone && t - tWcisniecia > ENC_WYLACZ_MS) {
+      wylaczZgloszone = true;
+      return PRZ_WYLACZ;
     }
     if (czekaNaDrugi && stabilny == HIGH && t - tKliku >= ENC_PODWOJNE_MS) {
       czekaNaDrugi = false;
@@ -81,7 +87,7 @@ private:
   int32_t  ostatni = 0;
   bool     stabilny = HIGH, ostatniOdczyt = HIGH;
   uint32_t tZmiany = 0, tWcisniecia = 0, tKliku = 0;
-  bool     dlugieZgloszone = false, czekaNaDrugi = false;
+  bool     dlugieZgloszone = false, czekaNaDrugi = false, wylaczZgloszone = false;
 };
 
 Enkoder enk(ENC_A, ENC_B, ENC_SW, ENC_KIERUNEK);   // jedyne pokrętło

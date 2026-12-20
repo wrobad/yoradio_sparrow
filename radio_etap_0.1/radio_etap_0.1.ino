@@ -19,6 +19,8 @@
 
 #include <WiFi.h>
 #include <time.h>
+#include <Preferences.h>
+#include "driver/rtc_io.h"
 #include "Audio.h"
 #include "piny.h"
 #include "lgfx_config.h"
@@ -284,6 +286,49 @@ void sprawdzUsypianie() {
   Serial.println("Wylacznik czasowy: dobranoc");
 }
 
+// ---------- Wyłączanie (przytrzymanie pokrętła 3 s) ----------
+// Zapisuje stację i głośność, gasi ekrany i diodę, usypia ESP w głębokim śnie.
+// Wciśnięcie pokrętła budzi radio: start od nowa z zapisaną stacją i głośnością.
+void wylaczRadio() {
+  Serial.println("Wylaczanie...");
+  Preferences p;
+  p.begin("sparrow", false);
+  p.putInt("stacja", stacja);
+  p.putInt("glosnosc", glosnosc);
+  p.end();
+  eqZapiszJesliTrzeba();
+  wyslijAudio(AUDIO_STOP, 0);
+
+  for (auto* d : {(lgfx::LovyanGFX*)&tft, (lgfx::LovyanGFX*)&tft2}) {
+    d->fillScreen(TFT_BLACK);
+    d->setFont(&fonts::FreeSansBold12pt7b);
+    d->setTextColor(kol::tekst);
+    d->setTextDatum(middle_center);
+    d->drawString("Do widzenia", E_W / 2, 120);
+  }
+  delay(1200);
+  while (digitalRead(ENC_SW) == LOW) delay(10);      // czekamy na puszczenie pokrętła
+  delay(100);
+
+  if (PIN_RGB >= 0) rgbLedWrite(PIN_RGB, 0, 0, 0);   // WS2812 pamięta kolor - gasimy ją jawnie
+  tft.sleep();
+  tft2.sleep();
+  for (int pin : {PIN_TFT_BL, P2_BL}) {              // podświetlenie: stan niski utrzymany w czasie snu
+    ledcDetach(pin);
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, LOW);
+    gpio_hold_en((gpio_num_t)pin);
+  }
+  gpio_deep_sleep_hold_en();                         // (jeśli kompilator go nie zna - usuń tę linię, gpio_hold_en wystarczy)
+
+  rtc_gpio_pullup_en((gpio_num_t)ENC_SW);
+  rtc_gpio_pulldown_dis((gpio_num_t)ENC_SW);
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)ENC_SW, 0);
+  Serial.println("Dobranoc - obudzi wcisniecie pokretla");
+  Serial.flush();
+  esp_deep_sleep_start();
+}
+
 void obudz() {
   uspiony = false;
   ustawJasnosc(jasnoscPrzedSnem);
@@ -485,6 +530,9 @@ void obsluzPokretlo() {
     case PRZ_PODWOJNE:
       zmienWidok(widok + 1);
       break;
+    case PRZ_WYLACZ:
+      wylaczRadio();
+      break;
     default: break;
   }
 
@@ -644,6 +692,18 @@ void kalibruj(lgfx::LGFX_Device& d, uint16_t* kal, int nr) {
 void setup() {
   Serial.begin(115200);
   delay(300);
+  // Po wybudzeniu z głębokiego snu: zwalniamy podtrzymanie pinów podświetlenia
+  gpio_hold_dis((gpio_num_t)PIN_TFT_BL);
+  gpio_hold_dis((gpio_num_t)P2_BL);
+  gpio_deep_sleep_hold_dis();
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) Serial.println("Obudzone pokretlem");
+  {                                                  // ostatnia stacja i głośność
+    Preferences p;
+    p.begin("sparrow", true);
+    stacja   = p.getInt("stacja", 0);
+    glosnosc = constrain(p.getInt("glosnosc", glosnosc), 0, 21);
+    p.end();
+  }
   Serial.printf("PSRAM: %u bajtow\n", ESP.getPsramSize());
   przygotujListe();
   Serial.printf("Stacji na liscie: %d\n", liczbaStacji);
@@ -699,7 +759,7 @@ void setup() {
   mutexTytul   = xSemaphoreCreateMutex();
   xTaskCreatePinnedToCore(zadanieAudio, "audio", 12288, nullptr, 2, nullptr, 0);
 
-  grajStacje(0);
+  grajStacje(stacja);
 }
 
 void loop() {
