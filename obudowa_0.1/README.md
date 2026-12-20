@@ -1,4 +1,4 @@
-# Obudowa Sparrow – wersja 1 (2026-12-20; robocza nazwa v0.7)
+# Obudowa Sparrow – wersja 0.1 (2026-12-20; robocza nazwa v0.7)
 
 Na bazie v0.6. Przód, boki, pokrywa, dyfuzor i gałka bez zmian (gałka: okrągły otwór Ø6,0 na naciętą oś, wciskana).
 

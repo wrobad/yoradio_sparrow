@@ -8,9 +8,9 @@ jedno pokrętło, przetwornik PCM5102, obudowa drukowana w 3D.
 - [`radio_etap_0.1/`](radio_etap_0.1) – oprogramowanie (Arduino, v1.0). Lewy ekran: sterowanie
   (Radio, Lista, Ulubione, Korektor, Ustawienia). Prawy ekran: Zegar, Pogoda, Analizator, VU, Kaseta.
   Piny, biblioteki i pierwsze uruchomienie: [radio_etap_0.1/README.md](radio_etap_0.1/README.md).
-- [`obudowa_1/`](obudowa_1) – obudowa 225 × 160 × 70 mm: STEP, STL każdej części
+- [`obudowa_0.1/`](obudowa_0.1) – obudowa 225 × 160 × 70 mm: STEP, STL każdej części
   (drukowane licem do stołu, bez podpór) i skrypt CadQuery w `zrodlo/`.
-  Opis zmian: [obudowa_1/README.md](obudowa_1/README.md).
+  Opis zmian: [obudowa_0.1/README.md](obudowa_0.1/README.md).
 
 ## Sprzęt
 
@@ -30,5 +30,5 @@ utwórz je według plików `*_przyklad.h`.
 
 ## Wersje
 
-Stan z 2026-12-20 (radio zmontowane i działające) to **radio_etap_0.1** oprogramowania i **obudowa 1**.
+Stan z 2026-12-20 (radio zmontowane i działające) to **radio_etap_0.1** oprogramowania i **obudowa_0.1**.
 Wcześniejsze próby (radio_etap_0.1–3 dla starego sprzętu, obudowy v0.1–v0.7) są w historii repozytorium.

@@ -1,6 +1,6 @@
 # Radio Sparrow – etap 0.1: dwa ekrany 2,8″ i jedno pokrętło
 
-Układ z obudowy 1: dwa takie same ekrany ILI9341 2,8″ z dotykiem obok siebie
+Układ z obudowy 0.1: dwa takie same ekrany ILI9341 2,8″ z dotykiem obok siebie
 i jedno pokrętło. Pasek 2,25″ i drugi enkoder zniknęły.
 
 ## Co jest na ekranach
