@@ -36,7 +36,7 @@ Nie trzeba żadnej dodatkowej biblioteki.
 
 | Ekran 1 (lewy, SPI2) | CS | RST | DC | MOSI | SCK | LED | T_CLK | T_CS | T_DIN | T_DO |
 |---|---|---|---|---|---|---|---|---|---|---|
-| GPIO | 1 | 2 | 42 | 41 | 40 | 39 | 47 | 37 | 36 | 35 |
+| GPIO | 1 | 2 | 42 | 41 | 40 | 39 | 38 | 37 | 36 | 35 |
 
 | Ekran 2 (prawy, SPI3) | CS | RST | DC | MOSI | SCK | LED | T_CLK | T_CS | T_DIN | T_DO |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -46,8 +46,8 @@ Nie trzeba żadnej dodatkowej biblioteki.
 |---|---|
 | PCM5102: BCK / DIN / LCK | 12 / 13 / 14 |
 | Pokrętło: A / B / SW | 11 / 10 / 9 |
-| Dioda RGB na płytce (stale niebieska, `DIODA_NIEBIESKA` w `dioda.h`) | 38 |
-| Wolne | 46, 21 (19/20 = natywne USB) |
+| Dioda RGB na płytce (stale niebieska, `DIODA_NIEBIESKA` w `dioda.h`) | 48 |
+| Wolne | 46, 47, 21 (19/20 = natywne USB) |
 
 MISO i T_IRQ obu ekranów niepodłączone. Oba ekrany zasilane z 5 V (VCC, zworka J1 rozwarta),
 logika 3,3 V. Oba ekrany mają `ROTACJA` 3. Dotyki obu ekranów to programowe SPI na osobnych

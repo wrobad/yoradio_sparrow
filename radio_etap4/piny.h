@@ -21,7 +21,7 @@
 #define PIN_TFT_BL    39     // podświetlenie (LED), świeci stanem wysokim
 #define PIN_MISO      -1     // SDO(MISO) niepodłączone
 // Dotyk ekranu 1 (programowe SPI)
-#define PIN_T_CLK     47     // przeniesiony z 38, żeby działała dioda RGB na płytce
+#define PIN_T_CLK     38     // dotyk ekranu 1 (dioda RGB jest na 48, nie na 38)
 #define PIN_T_CS      37
 #define PIN_T_DIN     36
 #define PIN_T_DO      35
@@ -61,7 +61,7 @@
 #define ENC_SW         9     // KEY / SW
 
 // ---------- Dioda RGB na płytce (WS2812) - wskaźnik stanu radia ----------
-#define PIN_RGB       38     // dioda WS2812 na płytce, stale niebieska (DIODA_NIEBIESKA w dioda.h)
+#define PIN_RGB       48     // dioda WS2812 na płytce, stale niebieska (DIODA_NIEBIESKA w dioda.h)
 
 // ---------- Wolne ----------
 // lewa listwa: 46
