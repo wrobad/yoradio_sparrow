@@ -1,4 +1,4 @@
-# Obudowa Sparrow v0.7 (2026-12-20; podstawki ESP i DAC wbudowane w spod) - dwa ekrany 2.8" dotykowe obok siebie + jedna galka halo. 225 x 160 x 70.
+# Obudowa Sparrow 1 (robocza v0.7) (2026-12-20; podstawki ESP i DAC wbudowane w spod) - dwa ekrany 2.8" dotykowe obok siebie + jedna galka halo. 225 x 160 x 70.
 # Mocowanie ekranow jak sprawdzone w v0.3 (slupki 76.1 x 44.4, okno 2 mm w lewo wzgledem szkla).
 # Wszystkie czesci drukowane na plasko, licem zewnetrznym do stolu, bez podpor.
 # Spod przykrecany od dolu do bokow, przodu i tylu; pokrywa wsuwana od tylu w rowki bokow.
@@ -223,10 +223,10 @@ parts["spod"] = bottom
 if __name__ == "__main__":
     cols = {"bok_lewy": "burlywood", "bok_prawy": "burlywood", "spod": "gray40", "przod": "gray20",
             "tyl": "gray30", "pokrywa": "gray25", "dyfuzor": "white", "podstawka_dac": "orange", "podstawka_esp": "orange"}
-    asm = cq.Assembly(name="obudowa_v0.7")
+    asm = cq.Assembly(name="obudowa_1")
     for n, p in parts.items():
         asm.add(p, name=n, color=cq.Color(cols[n]))
-    asm.save(os.path.join(OUT, "obudowa_v0.7.step"))
+    asm.save(os.path.join(OUT, "obudowa_1.step"))
     rot = {"bok_lewy": ((0,1,0), -90), "bok_prawy": ((0,1,0), 90), "spod": None, "przod": ((1,0,0), 90),
            "tyl": ((1,0,0), -90), "pokrywa": ((1,0,0), 180), "listwa_paska": ((1,0,0), 90), "dyfuzor": ((1,0,0), -90), "podstawka_dac": None, "podstawka_esp": None}
     for n, p in parts.items():

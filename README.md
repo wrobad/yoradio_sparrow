@@ -5,12 +5,12 @@ jedno pokrętło, przetwornik PCM5102, obudowa drukowana w 3D.
 
 ## Zawartość
 
-- [`radio_etap4/`](radio_etap4) – oprogramowanie (Arduino, v1.0). Lewy ekran: sterowanie
+- [`radio_etap1/`](radio_etap1) – oprogramowanie (Arduino, v1.0). Lewy ekran: sterowanie
   (Radio, Lista, Ulubione, Korektor, Ustawienia). Prawy ekran: Zegar, Pogoda, Analizator, VU, Kaseta.
-  Piny, biblioteki i pierwsze uruchomienie: [radio_etap4/README.md](radio_etap4/README.md).
-- [`obudowa_v0.7/`](obudowa_v0.7) – obudowa 225 × 160 × 70 mm: STEP, STL każdej części
+  Piny, biblioteki i pierwsze uruchomienie: [radio_etap1/README.md](radio_etap1/README.md).
+- [`obudowa_1/`](obudowa_1) – obudowa 225 × 160 × 70 mm: STEP, STL każdej części
   (drukowane licem do stołu, bez podpór) i skrypt CadQuery w `zrodlo/`.
-  Opis zmian: [obudowa_v0.7/README.md](obudowa_v0.7/README.md).
+  Opis zmian: [obudowa_1/README.md](obudowa_1/README.md).
 
 ## Sprzęt
 
@@ -27,3 +27,8 @@ USB CDC On Boot: Enabled.
 
 Pliki z danymi prywatnymi (`sekrety.h`, `stacje.h`, `kalibracja*.h`) nie są w repozytorium –
 utwórz je według plików `*_przyklad.h`.
+
+## Wersje
+
+Stan z 2026-12-20 (radio zmontowane i działające) to **etap 1** oprogramowania i **obudowa 1**.
+Wcześniejsze próby (radio_etap1–3 dla starego sprzętu, obudowy v0.1–v0.7) są w historii repozytorium.

@@ -1,6 +1,6 @@
-# Radio Sparrow – etap 4 (v1.0): dwa ekrany 2,8″ i jedno pokrętło
+# Radio Sparrow – etap 1 (v1.0): dwa ekrany 2,8″ i jedno pokrętło
 
-Nowy układ z obudowy v0.6: dwa takie same ekrany ILI9341 2,8″ z dotykiem obok siebie
+Układ z obudowy 1: dwa takie same ekrany ILI9341 2,8″ z dotykiem obok siebie
 i jedno pokrętło. Pasek 2,25″ i drugi enkoder zniknęły.
 
 ## Co jest na ekranach
@@ -67,7 +67,7 @@ ESP32S3 Dev Module, PSRAM: QSPI PSRAM, Flash 8MB, Partition: 8M with spiffs.
 
 ## Pliki
 
-- `radio_etap4.ino` – główny program: dotyk obu ekranów, pokrętło, odświeżanie
+- `radio_etap1.ino` – główny program: dotyk obu ekranów, pokrętło, odświeżanie
 - `piny.h`, `lgfx_config.h` (oba ekrany), `podswietlenie.h`, `enkoder.h`, `dioda.h`
 - `stan.h` – stacje, zakładki lewe, widoki prawe
 - `ekran.h` – kolory, ikony, paski zakładek, zakładka Radio, ekran startowy
