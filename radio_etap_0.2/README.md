@@ -20,6 +20,27 @@ Sprzęt jak w etapie 0.1 (obudowa 0.1): dwa ekrany ILI9341 2,8″ z dotykiem i j
 - Opcje zapisują się w pamięci ESP (Preferences, przestrzeń `sparrow`) 2 s po zmianie;
   kalibracja z menu też (`kal1`, `kal2`), nadpisuje pliki `kalibracja*.h`.
 
+## Mapa ekranów
+
+![Mapa ekranów](podglad/mapa_ekranow.png)
+
+Wszystkie ekrany osobno są w folderze [`podglad/`](podglad): `lewy_*` (zakładki lewego ekranu),
+`ustawienia_*` (kategorie menu, wybór sieci, hasło, pytanie Tak/Nie) i `prawy_*` (widoki prawego ekranu).
+Obrazy pochodzą z podglądu ekranów (dane przykładowe), układ i napisy są takie jak w radiu.
+
+| Lewy ekran | | | | |
+|---|---|---|---|---|
+| ![](podglad/lewy_1_radio.png) Radio | ![](podglad/lewy_2_lista.png) Lista | ![](podglad/lewy_3_ulubione.png) Ulubione | ![](podglad/lewy_4_korektor.png) Korektor | ![](podglad/lewy_5_ustawienia.png) Ustawienia |
+
+| Ustawienia | | | | | |
+|---|---|---|---|---|---|
+| ![](podglad/ustawienia_1_dzwiek.png) Dźwięk | ![](podglad/ustawienia_2_ekran.png) Ekran | ![](podglad/ustawienia_3_dioda.png) Dioda | ![](podglad/ustawienia_4_radio.png) Radio | ![](podglad/ustawienia_5_siec.png) Sieć | ![](podglad/ustawienia_6_system.png) System |
+| ![](podglad/ustawienia_wifi_wybor_sieci.png) Wybór sieci | ![](podglad/ustawienia_wifi_haslo.png) Hasło Wi-Fi | ![](podglad/ustawienia_pytanie.png) Pytanie Tak/Nie | | | |
+
+| Prawy ekran | | | | |
+|---|---|---|---|---|
+| ![](podglad/prawy_1_zegar.png) Zegar | ![](podglad/prawy_2_pogoda.png) Pogoda | ![](podglad/prawy_3_analizator.png) Analizator | ![](podglad/prawy_4_vu.png) VU | ![](podglad/prawy_5_kaseta.png) Kaseta |
+
 ## Co jest na ekranach
 
 **Lewy ekran – sterowanie** (5 zakładek): Radio, Lista, Ulubione, Korektor, Ustawienia.

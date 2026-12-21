@@ -3,6 +3,11 @@
 Autorskie radio internetowe na ESP32-S3 (w stylu yoRadio): dwa ekrany dotykowe 2,8″,
 jedno pokrętło, przetwornik PCM5102, obudowa drukowana w 3D.
 
+![Mapa ekranów radia](radio_etap_0.2/podglad/mapa_ekranow.png)
+
+Mapa wszystkich ekranów i sposób poruszania się po nich (lewy ekran: sterowanie, prawy: wyświetlacz,
+menu Ustawienia, pokrętło). Każdy ekran osobno: [radio_etap_0.2/podglad](radio_etap_0.2/podglad).
+
 ## Zawartość
 
 - [`radio_etap_0.2/`](radio_etap_0.2) – aktualne oprogramowanie: nowe menu Ustawienia
@@ -34,4 +39,5 @@ utwórz je według plików `*_przyklad.h`. Od 0.2 `sekrety.h` jest opcjonalny (W
 ## Wersje
 
 Stan z 2026-12-20 (radio zmontowane i działające) to **radio_etap_0.1** oprogramowania i **obudowa_0.1**.
+2026-12-21: **radio_etap_0.2** (menu Ustawienia z kategoriami, Wi-Fi z ekranu) – wgrane i sprawdzone w radiu.
 Wcześniejsze próby (radio_etap_0.1–3 dla starego sprzętu, obudowy v0.1–v0.7) są w historii repozytorium.
