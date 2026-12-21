@@ -1,4 +1,4 @@
-# Obudowa Sparrow 2 (2026-12-21; z obudowy 0.1 = v0.7) - dwa ekrany 2.8" dotykowe obok siebie + jedna galka halo. 225 x 160 x 70.
+# Obudowa Sparrow 0.2 (2026-12-21; z obudowy 0.1 = v0.7) - dwa ekrany 2.8" dotykowe obok siebie + jedna galka halo. 225 x 160 x 70.
 # Zmiana: pokrywa nie jest wsuwana - pelna plyta lezy na bokach, przodzie i tyle (jak spod), bez widocznych wkretow.
 # Pokrywa ma 4 slupki przy bokach, przykrecane od spodu (Adam 21.12 wybral wariant A).
 # Mocowanie ekranow jak sprawdzone w v0.3 (slupki 76.1 x 44.4, okno 2 mm w lewo wzgledem szkla).
@@ -31,7 +31,7 @@ Z0 = T                     # gorna powierzchnia spodu - na niej stoja boki, przo
 Y0, Y1 = REC, REC + T      # przod: lico zewn. i wewn.
 XI = T + C                 # krawedz plyty miedzy bokami
 TIP = T - GD + C           # koniec piora
-# obudowa 2: pokrywa = pelna plyta W x D na wierzchu (jak spod), boki/przod/tyl koncza sie pod nia
+# obudowa 0.2: pokrywa = pelna plyta W x D na wierzchu (jak spod), boki/przod/tyl koncza sie pod nia
 LZ1 = H                    # 70
 LZ0 = H - T                # 66 - gorna krawedz bokow, spod pokrywy
 # ---------- BOK (lewy; prawy = lustro)
@@ -162,7 +162,7 @@ for x in PANEL_SCREW_X:
     bottom = bottom.cut(csk(x, Y1 + 4))
 for x in BACK_SCREW_X:
     bottom = bottom.cut(csk(x, D - Y1 - 4))
-# obudowa 2: slupki pokrywy przy bokach (omijaja bloczki bokow y 30/80/130, ESP od x 29, DAC do x 199.5)
+# obudowa 0.2: slupki pokrywy przy bokach (omijaja bloczki bokow y 30/80/130, ESP od x 29, DAC do x 199.5)
 COL_Y = (55.0, 105.0)
 COL_A = 10.0                                    # slupek 10 x 10
 COL_X = (XI, W - XI - COL_A)                    # x poczatku slupka: 4.2 od lewej, lustrzanie z prawej
@@ -176,7 +176,7 @@ for x in (25, W - 25):                                  # wglebienia na gumowe n
 VENT_X0, VENT_P = 102.5, 8.5                            # v0.7: wentylacja miedzy ESP (do x 100) a DAC (od x 150.5)
 for i in range(6):                                      # wentylacja
     bottom = bottom.cut(box(VENT_X0 + i*VENT_P, VENT_X0 + 4 + i*VENT_P, 40, 140, -1, T + 1).edges("|Z").fillet(1.9))
-# ---------- POKRYWA (obudowa 2): pelna plyta jak spod, od spodu kolnierz miedzy sciankami i 4 slupki do dna,
+# ---------- POKRYWA (obudowa 0.2): pelna plyta jak spod, od spodu kolnierz miedzy sciankami i 4 slupki do dna,
 # przykrecana od dolu 4 wkretami przez spod (te same wkrety co boki). Na wierzchu zadnych otworow.
 LIP_W, LIP_H = 1.6, 3.0                          # kolnierz: trzyma boki prosto i ustawia pokrywe
 lid = box(0, W, 0, D, LZ0, LZ1)
@@ -241,10 +241,10 @@ parts["spod"] = bottom
 if __name__ == "__main__":
     cols = {"bok_lewy": "burlywood", "bok_prawy": "burlywood", "spod": "gray40", "przod": "gray20",
             "tyl": "gray30", "pokrywa": "gray25", "dyfuzor": "white", "podstawka_dac": "orange", "podstawka_esp": "orange"}
-    asm = cq.Assembly(name="obudowa_2")
+    asm = cq.Assembly(name="obudowa_0.2")
     for n, p in parts.items():
         asm.add(p, name=n, color=cq.Color(cols[n]))
-    asm.save(os.path.join(OUT, "obudowa_2.step"))
+    asm.save(os.path.join(OUT, "obudowa_0.2.step"))
     rot = {"bok_lewy": ((0,1,0), -90), "bok_prawy": ((0,1,0), 90), "spod": None, "przod": ((1,0,0), 90),
            "tyl": ((1,0,0), -90), "pokrywa": ((1,0,0), 180), "listwa_paska": ((1,0,0), 90), "dyfuzor": ((1,0,0), -90), "podstawka_dac": None, "podstawka_esp": None}
     for n, p in parts.items():

@@ -1,4 +1,4 @@
-# Obudowa Sparrow 2 (2026-12-21)
+# Obudowa Sparrow 0.2 (2026-12-21)
 
 Na bazie obudowy 0.1 (robocza v0.7). Wygląd, przód, tył, dyfuzor, gałka i podstawki ESP/DAC w spodzie bez zmian.
 
