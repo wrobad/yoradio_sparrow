@@ -5,7 +5,10 @@ jedno pokrętło, przetwornik PCM5102, obudowa drukowana w 3D.
 
 ## Zawartość
 
-- [`radio_etap_0.1/`](radio_etap_0.1) – oprogramowanie (Arduino, v1.0). Lewy ekran: sterowanie
+- [`radio_etap_0.2/`](radio_etap_0.2) – aktualne oprogramowanie: nowe menu Ustawienia
+  (kategorie Dźwięk, Ekran, Dioda, Radio, Sieć, System) i wybór sieci Wi-Fi z ekranu z klawiaturą.
+  Opis: [radio_etap_0.2/README.md](radio_etap_0.2/README.md).
+- [`radio_etap_0.1/`](radio_etap_0.1) – poprzednia wersja oprogramowania (Arduino). Lewy ekran: sterowanie
   (Radio, Lista, Ulubione, Korektor, Ustawienia). Prawy ekran: Zegar, Pogoda, Analizator, VU, Kaseta.
   Piny, biblioteki i pierwsze uruchomienie: [radio_etap_0.1/README.md](radio_etap_0.1/README.md).
 - [`obudowa_0.1/`](obudowa_0.1) – obudowa 225 × 160 × 70 mm: STEP, STL każdej części
@@ -26,7 +29,7 @@ Płytka: ESP32S3 Dev Module, PSRAM: QSPI PSRAM, Flash 8MB, Partition: 8M with sp
 USB CDC On Boot: Enabled.
 
 Pliki z danymi prywatnymi (`sekrety.h`, `stacje.h`, `kalibracja*.h`) nie są w repozytorium –
-utwórz je według plików `*_przyklad.h`.
+utwórz je według plików `*_przyklad.h`. Od 0.2 `sekrety.h` jest opcjonalny (Wi-Fi z ekranu).
 
 ## Wersje
 
