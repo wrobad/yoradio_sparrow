@@ -5,11 +5,11 @@ w lewym ekranie i lista nagrań z odtwarzaniem i usuwaniem. Karta zostaje na sta
 
 ## Nowe w 0.4
 
-- **Podłączenie karty** (czytnik na płytce lewego ekranu, tryb SD 1-bit – osobne linie od obrazu):
-
-  | Napis na płytce ekranu | SDIO_CLK | SDIO_CMD | D0 | SD_CS/D3 | D1, D2 |
-  |---|---|---|---|---|---|
-  | Podłącz do | GPIO 17 | GPIO 8 | GPIO 47 | 3,3 V | niepodłączone |
+- **Podłączenie karty**: czytnik na płytce lewego ekranu pracuje w trybie SPI (fabryczne zworki H1/H3/H4
+  w pozycji A) na tej samej szynie co obraz tego ekranu. Wystarczy **jeden przewód: SD_CS/D3 → GPIO 47**
+  (12. pin w rzędzie z VSYS, licząc od strony USB). SDIO_CLK, SDIO_CMD, D0, D1, D2 – niepodłączone.
+  Schemat: [podglad/schemat_karta_sd.png](podglad/schemat_karta_sd.png). Ekran i karta korzystają z tej samej
+  blokady szyny SPI, więc mogą działać jednocześnie.
 
 - **Przycisk nagrywania** (czerwona kropka, szósty przycisk w zakładce Radio): start / stop.
   Na pasku stanu miga czerwone „REC 12:34”. Nagrywany jest strumień stacji bez przekodowania
@@ -128,8 +128,8 @@ VSYS → 5 V, GND → GND. TP_IRQ, 3V3 i linie karty SD na ekranach niepodłącz
 | Dioda RGB na płytce (tryb i kolor w Ustawienia > Dioda) | 48 |
 | Dioda stand-by na przodzie (LED 3 mm przez opornik 100 Ω do GND) | 46 |
 | Zarezerwowane: pilot IR (pin RTC, budzenie) | 21 |
-| Karta SD: SDIO_CLK / SDIO_CMD / D0 (D3 na 3,3 V) | 17 / 8 / 47 |
-| Wolne | 38, 36; 19/20 = natywne USB |
+| Karta SD: SD_CS/D3 (reszta po szynie lewego ekranu) | 47 |
+| Wolne | 38, 36, 17, 8; 19/20 = natywne USB |
 
 Oba ekrany mają `ROTACJA` 3 (do sprawdzenia na nowych ekranach).
 

@@ -1,5 +1,5 @@
 // RADIO SPARROW SYSTEM - etap 0.4: nagrywanie stacji na kartę SD, lista nagrań (odtwarzanie, usuwanie)
-// Ekrany IPS Waveshare 19804 (ST7789 + XPT2046 na wspólnym SPI), karta w lewym ekranie (SD 1-bit).
+// Ekrany IPS Waveshare 19804 (ST7789 + XPT2046 na wspólnym SPI), karta w lewym ekranie (SPI, CS = GPIO47).
 // (etap 0.2 = ta sama funkcjonalność na starych ekranach ILI9341)
 // ESP32-S3-N8R2 + PCM5102 (I2S) + DWA ekrany ILI9341 2.8" z dotykiem + jedno pokrętło
 //
@@ -108,7 +108,7 @@ void zadanieAudio(void*) {
       }
     }
     if (polacz >= 0) audio.connecttohost(urlStacji(polacz));
-    else if (plik) audio.connecttoFS(SD_MMC, plikDoGrania);
+    else if (plik) audio.connecttoFS(SD, plikDoGrania);
     audio.loop();
     vTaskDelay(1);
   }
@@ -854,7 +854,7 @@ void setup() {
 
   // Oba dotyki mają osobne CS - oba wyłączone, zanim ruszy którykolwiek
   // Obraz i dotyk każdego ekranu siedzą na jednej szynie SPI: wszystkie CS wyłączone przed startem
-  for (int pin : {PIN_TFT_CS, PIN_T_CS, P2_CS, P2_T_CS}) { pinMode(pin, OUTPUT); digitalWrite(pin, HIGH); }
+  for (int pin : {PIN_TFT_CS, PIN_T_CS, P2_CS, P2_T_CS, SD_CS}) { if (pin >= 0) { pinMode(pin, OUTPUT); digitalWrite(pin, HIGH); } }
 
   tft.init();
   tft.setRotation(ROTACJA_EKRANU1);

@@ -1,12 +1,14 @@
-// Karta SD (czytnik na lewym ekranie Waveshare, tryb SD 1-bit) i nagrywanie grającej stacji.
+// Karta SD (czytnik na lewym ekranie Waveshare, tryb SPI na szynie lewego ekranu) i nagrywanie grającej stacji.
+// Ekran (LovyanGFX na SPI2 = obiekt SPI) i karta używają tej samej blokady szyny - mogą działać z różnych zadań.
 //
 // Nagrywanie: osobne połączenie ze stacją (drugi strumień) zapisywane bajt w bajt do pliku
 // /nagrania/RRRRMMDD_GGMM_Stacja.mp3 (albo .aac / .ogg / .flac - tak, jak nadaje stacja).
-// Odtwarzanie nagrań: audio.connecttoFS(SD_MMC, ...) w programie głównym.
+// Odtwarzanie nagrań: audio.connecttoFS(SD, ...) w programie głównym.
 #pragma once
 #include <Arduino.h>
 #include <FS.h>
-#include <SD_MMC.h>
+#include <SPI.h>
+#include <SD.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
@@ -20,15 +22,13 @@ bool kartaOk = false;
 
 // ---------- Karta ----------
 inline bool kartaStart() {
-  if (SD_CLK < 0) return false;
-  SD_MMC.end();
-  pinMode(SD_CMD, INPUT_PULLUP);          // podciągnięcia linii (na wypadek braku oporników na płytce)
-  pinMode(SD_D0, INPUT_PULLUP);
-  SD_MMC.setPins(SD_CLK, SD_CMD, SD_D0);
-  kartaOk = SD_MMC.begin("/sdcard", true /*1-bit*/, false, SDMMC_FREQ_DEFAULT);
-  if (kartaOk && !SD_MMC.exists(KATALOG_NAGRAN)) SD_MMC.mkdir(KATALOG_NAGRAN);
+  if (SD_CS < 0) return false;
+  if (kartaOk) SD.end();
+  // SPI (szyna lewego ekranu) jest już uruchomione przez LovyanGFX z pinami ekranu
+  kartaOk = SD.begin(SD_CS, SPI, 20000000, "/sd", 5);
+  if (kartaOk && !SD.exists(KATALOG_NAGRAN)) SD.mkdir(KATALOG_NAGRAN);
   Serial.printf("Karta SD: %s", kartaOk ? "OK" : "brak / blad\n");
-  if (kartaOk) Serial.printf(", %llu MB\n", SD_MMC.totalBytes() / (1024 * 1024));
+  if (kartaOk) Serial.printf(", %llu MB\n", SD.totalBytes() / (1024 * 1024));
   return kartaOk;
 }
 
@@ -38,7 +38,7 @@ inline void rozmiarTekst(uint64_t b, char* buf, size_t n) {
   else                            snprintf(buf, n, "%u kB", (unsigned)(b / 1024));
 }
 
-inline uint64_t kartaWolne() { return kartaOk ? SD_MMC.totalBytes() - SD_MMC.usedBytes() : 0; }
+inline uint64_t kartaWolne() { return kartaOk ? SD.totalBytes() - SD.usedBytes() : 0; }
 
 // ---------- Lista nagrań ----------
 const int NAGR_MAX = 60;
@@ -50,7 +50,7 @@ uint64_t nagrSuma = 0;
 inline void nagraniaWczytaj() {
   nagrIle = 0; nagrSuma = 0;
   if (!kartaOk) return;
-  File kat = SD_MMC.open(KATALOG_NAGRAN);
+  File kat = SD.open(KATALOG_NAGRAN);
   if (!kat || !kat.isDirectory()) return;
   for (File f = kat.openNextFile(); f; f = kat.openNextFile()) {
     if (!f.isDirectory()) {
@@ -120,7 +120,7 @@ static void zadanieNagrywania(void*) {
     else if (typ.indexOf("ogg") >= 0) roz = ".ogg";
     else if (typ.indexOf("flac") >= 0) roz = ".flac";
     strlcat(nagrPlik, roz, sizeof(nagrPlik));
-    f = SD_MMC.open(nagrPlik, FILE_WRITE);
+    f = SD.open(nagrPlik, FILE_WRITE);
     if (!f) snprintf(nagrBlad, sizeof(nagrBlad), "Nie moge zapisac na karte");
   }
   if (f) {

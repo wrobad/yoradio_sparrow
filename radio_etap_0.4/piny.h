@@ -64,16 +64,15 @@
 // (GPIO46 to pin startowy: dioda z opornikiem do GND trzyma go nisko, a tak ma być przy starcie)
 #define PIN_LED_STBY  46     // -1 = brak diody
 
-// ---------- Karta SD w lewym ekranie Waveshare (tryb SD 1-bit, osobne linie od obrazu) ----------
-//   napis na płytce ekranu:  SDIO_CLK  SDIO_CMD  D0   SD_CS/D3
-//   GPIO:                       17        8      47    3,3 V na stałe (D1, D2 niepodłączone)
-#define SD_CLK        17     // -1 = brak karty
-#define SD_CMD         8
-#define SD_D0         47
+// ---------- Karta SD w lewym ekranie Waveshare (tryb SPI, fabryczne zworki H1/H3/H4 w pozycji A) ----------
+// Karta siedzi na tej samej szynie co obraz lewego ekranu (CLK 15, MOSI 7, MISO 3) - dokładamy
+// tylko jeden przewód: SD_CS/D3 (rząd z VSYS, 12. pin od strony USB) -> GPIO47.
+// SDIO_CLK, SDIO_CMD, D0, D1, D2 niepodłączone.
+#define SD_CS         47     // -1 = brak karty
 
 // ---------- Wolne / zarezerwowane ----------
 // 21 - na odbiornik pilota IR (pin RTC: może budzić radio z głębokiego snu)
-// 38, 36 - wolne
+// 38, 36, 17, 8 - wolne
 // 19, 20 - linie natywnego USB (wolno, jeśli wgrywasz przez gniazdo COM/UART)
 //
 // Nie używać: 0, 45 (piny startowe), 43, 44 (TX/RX - programowanie), 26-32 (pamięć Flash/PSRAM)

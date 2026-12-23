@@ -164,7 +164,7 @@ inline void ustOpis(int kat, int i, Pozycja& p) {
       char b[16];
       switch (i) {
         case 0: p.et = "Karta SD";
-                if (kartaOk) { rozmiarTekst(SD_MMC.totalBytes(), b, sizeof(b)); snprintf(p.w, sizeof(p.w), "OK  %s", b); p.kol = kol::wifiOn; }
+                if (kartaOk) { rozmiarTekst(SD.totalBytes(), b, sizeof(b)); snprintf(p.w, sizeof(p.w), "OK  %s", b); p.kol = kol::wifiOn; }
                 else { strcpy(p.w, "brak karty"); p.kol = kol::widmoCzer; } break;
         case 1: p.et = "Wolne miejsce";
                 if (kartaOk) rozmiarTekst(kartaWolne(), p.w, sizeof(p.w)); else strcpy(p.w, "-");
@@ -720,7 +720,7 @@ inline void pytanieOdpowiedz(bool tak) {
       case POTW_USUN:
         if (nagrKursor >= 0 && nagrKursor < nagrIle) {
           String s = sciezkaNagrania(nagrKursor);
-          bool ok = SD_MMC.remove(s);
+          bool ok = SD.remove(s);
           Serial.printf("Usuniecie %s: %s\n", s.c_str(), ok ? "OK" : "blad");
           nagraniaWczytaj();
           if (nagrKursor >= nagrIle) nagrKursor = nagrIle - 1;
