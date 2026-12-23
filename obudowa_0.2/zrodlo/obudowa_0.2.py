@@ -284,21 +284,42 @@ def esp_holder():
     t = (cq.Workplane("XY").workplane(offset=Z0 + DAC_PLATE - 0.01).center(ESP_CX, ESP_Y1 - 4.5)
          .text("USB", 3.5, 0.6, fontPath=FONT, halign="center", valign="center"))
     return b.union(t)
+# ---------- UCHWYT NA 2 ZLACZKI WAGO 221-415 (Adam 23.12: jedna na +5 V, jedna na GND); osobna czesc, przyklejana do spodu.
+# WAGO 221-415: 30 x 18.8 x 8.6 (karta katalogowa). Leza dzwigniami do gory, dluzszym bokiem wzdluz y, otworami na
+# przewody w strone srodka (-x). Miejsce: przed DAC-iem, x 158-181, y 37.5-102.7 (wolne: za prawym ekranem, przed DAC).
+WAGO_L, WAGO_D, WAGO_H = 30.0, 18.8, 8.6
+WG_C, WG_T, WG_BASE, WG_WALL_H = 0.3, 1.6, 1.6, 6.0
+WG_X0, WG_Y0 = 158.0, 37.5
+def wago_holder():
+    ix = WAGO_D + 2*WG_C; iy = WAGO_L + 2*WG_C
+    ox1 = WG_X0 + ix + WG_T                         # od strony -x otwarte (przewody)
+    oy1 = WG_Y0 + 2*iy + 3*WG_T
+    b = box(WG_X0, ox1, WG_Y0, oy1, Z0, Z0 + WG_BASE + WG_WALL_H)
+    for k in range(2):
+        y0 = WG_Y0 + WG_T + k*(iy + WG_T)
+        b = b.cut(box(WG_X0 - 1, WG_X0 + ix, y0, y0 + iy, Z0 + WG_BASE, Z0 + 50))
+        b = b.cut(box(WG_X0 + 4, WG_X0 + ix - 4, y0 + 5, y0 + iy - 5, Z0 - 1, Z0 + 5).edges("|Z").fillet(2))   # okienko w dnie
+    for k, t in enumerate(("+5V", "GND")):
+        y0 = WG_Y0 + WG_T + k*(iy + WG_T)
+        b = b.union(cq.Workplane("YZ", origin=(ox1 - 0.01, 0, 0)).center(y0 + iy/2, Z0 + WG_BASE + WG_WALL_H/2)
+                    .text(t, 3.2, 0.5, fontPath=FONT, halign="center", valign="center"))
+    return b
+wago = wago_holder()
 parts = {"bok_lewy": side, "bok_prawy": side_r, "spod": bottom, "przod": front, "tyl": back,
-         "pokrywa": lid, "dyfuzor": diffuser(*ENC[0]), "listwa_boczna": strip_l, "listwa_boczna_2": strip_r, "listwa_srodkowa": strip_m}
+         "pokrywa": lid, "dyfuzor": diffuser(*ENC[0]), "listwa_boczna": strip_l, "listwa_boczna_2": strip_r, "listwa_srodkowa": strip_m, "uchwyt_wago": wago}
 bottom = bottom.union(dac_holder()).union(esp_holder())   # v0.7: podstawki wbudowane w spod
 parts["spod"] = bottom
 if __name__ == "__main__":
     cols = {"bok_lewy": "burlywood", "bok_prawy": "burlywood", "spod": "gray40", "przod": "gray20",
             "tyl": "gray30", "pokrywa": "gray25", "dyfuzor": "white", "podstawka_dac": "orange", "podstawka_esp": "orange",
-            "listwa_boczna": "orange", "listwa_boczna_2": "orange", "listwa_srodkowa": "orange"}
+            "listwa_boczna": "orange", "listwa_boczna_2": "orange", "listwa_srodkowa": "orange", "uchwyt_wago": "orange"}
     asm = cq.Assembly(name="obudowa_0.2")
     for n, p in parts.items():
         asm.add(p, name=n, color=cq.Color(cols[n]))
     asm.save(os.path.join(OUT, "obudowa_0.2.step"))
     rot = {"bok_lewy": ((0,1,0), -90), "bok_prawy": ((0,1,0), 90), "spod": None, "przod": ((1,0,0), 90),
            "tyl": ((1,0,0), -90), "pokrywa": ((1,0,0), 180), "listwa_paska": ((1,0,0), 90), "dyfuzor": ((1,0,0), -90), "podstawka_dac": None, "podstawka_esp": None,
-           "listwa_boczna": ((1,0,0), 90), "listwa_boczna_2": ((1,0,0), 90), "listwa_srodkowa": ((1,0,0), 90)}
+           "listwa_boczna": ((1,0,0), 90), "listwa_boczna_2": ((1,0,0), 90), "listwa_srodkowa": ((1,0,0), 90), "uchwyt_wago": None}
     for n, p in parts.items():
         if n == "listwa_boczna_2": continue          # ta sama czesc co listwa_boczna (drukuj 2 szt.)
         q = p if rot[n] is None else p.rotate((0,0,0), rot[n][0], rot[n][1])
