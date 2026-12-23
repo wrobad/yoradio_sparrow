@@ -10,8 +10,9 @@ menu Ustawienia, pokrętło). Każdy ekran osobno: [radio_etap_0.2/podglad](radi
 
 ## Zawartość
 
-- [`radio_etap_0.3/`](radio_etap_0.3) – oprogramowanie na nowe ekrany IPS Waveshare 19804 (ST7789 + XPT2046),
-  funkcje jak w 0.2. Piny: [radio_etap_0.3/README.md](radio_etap_0.3/README.md). Jeszcze nie sprawdzone w radiu.
+- [`radio_etap_0.4/`](radio_etap_0.4) – nagrywanie stacji na kartę SD, lista nagrań (odtwarzanie, usuwanie).
+  Opis i podłączenie karty: [radio_etap_0.4/README.md](radio_etap_0.4/README.md).
+- [`radio_etap_0.3/`](radio_etap_0.3) – działające oprogramowanie na ekrany IPS Waveshare 19804 (ST7789 + XPT2046).
 - [`radio_etap_0.2/`](radio_etap_0.2) – działające oprogramowanie na ekrany ILI9341: menu Ustawienia
   (kategorie Dźwięk, Ekran, Dioda, Radio, Sieć, System) i wybór sieci Wi-Fi z ekranu z klawiaturą.
   Opis: [radio_etap_0.2/README.md](radio_etap_0.2/README.md).

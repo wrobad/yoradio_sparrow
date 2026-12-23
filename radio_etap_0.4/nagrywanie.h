@@ -1,0 +1,188 @@
+// Karta SD (czytnik na lewym ekranie Waveshare, tryb SD 1-bit) i nagrywanie grającej stacji.
+//
+// Nagrywanie: osobne połączenie ze stacją (drugi strumień) zapisywane bajt w bajt do pliku
+// /nagrania/RRRRMMDD_GGMM_Stacja.mp3 (albo .aac / .ogg / .flac - tak, jak nadaje stacja).
+// Odtwarzanie nagrań: audio.connecttoFS(SD_MMC, ...) w programie głównym.
+#pragma once
+#include <Arduino.h>
+#include <FS.h>
+#include <SD_MMC.h>
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
+#include "piny.h"
+#include "opcje.h"
+#include "ekran.h"
+
+#define KATALOG_NAGRAN "/nagrania"
+
+bool kartaOk = false;
+
+// ---------- Karta ----------
+inline bool kartaStart() {
+  if (SD_CLK < 0) return false;
+  SD_MMC.end();
+  pinMode(SD_CMD, INPUT_PULLUP);          // podciągnięcia linii (na wypadek braku oporników na płytce)
+  pinMode(SD_D0, INPUT_PULLUP);
+  SD_MMC.setPins(SD_CLK, SD_CMD, SD_D0);
+  kartaOk = SD_MMC.begin("/sdcard", true /*1-bit*/, false, SDMMC_FREQ_DEFAULT);
+  if (kartaOk && !SD_MMC.exists(KATALOG_NAGRAN)) SD_MMC.mkdir(KATALOG_NAGRAN);
+  Serial.printf("Karta SD: %s", kartaOk ? "OK" : "brak / blad\n");
+  if (kartaOk) Serial.printf(", %llu MB\n", SD_MMC.totalBytes() / (1024 * 1024));
+  return kartaOk;
+}
+
+inline void rozmiarTekst(uint64_t b, char* buf, size_t n) {
+  if (b >= 1000ULL * 1024 * 1024) snprintf(buf, n, "%.1f GB", b / 1073741824.0);
+  else if (b >= 1024 * 1024)      snprintf(buf, n, "%.1f MB", b / 1048576.0);
+  else                            snprintf(buf, n, "%u kB", (unsigned)(b / 1024));
+}
+
+inline uint64_t kartaWolne() { return kartaOk ? SD_MMC.totalBytes() - SD_MMC.usedBytes() : 0; }
+
+// ---------- Lista nagrań ----------
+const int NAGR_MAX = 60;
+String   nagrNazwy[NAGR_MAX];
+uint32_t nagrRozmiar[NAGR_MAX];
+int      nagrIle = 0;
+uint64_t nagrSuma = 0;
+
+inline void nagraniaWczytaj() {
+  nagrIle = 0; nagrSuma = 0;
+  if (!kartaOk) return;
+  File kat = SD_MMC.open(KATALOG_NAGRAN);
+  if (!kat || !kat.isDirectory()) return;
+  for (File f = kat.openNextFile(); f; f = kat.openNextFile()) {
+    if (!f.isDirectory()) {
+      nagrSuma += f.size();
+      if (nagrIle < NAGR_MAX) { nagrNazwy[nagrIle] = f.name(); nagrRozmiar[nagrIle] = f.size(); nagrIle++; }
+    }
+    f.close();
+  }
+  kat.close();
+  for (int a = 0; a < nagrIle; a++)                    // najnowsze na górze (nazwa zaczyna się od daty)
+    for (int b = a + 1; b < nagrIle; b++)
+      if (nagrNazwy[b] > nagrNazwy[a]) { std::swap(nagrNazwy[a], nagrNazwy[b]); std::swap(nagrRozmiar[a], nagrRozmiar[b]); }
+}
+
+inline String sciezkaNagrania(int i) {
+  String n = nagrNazwy[i];
+  if (n.startsWith("/")) return n.startsWith(KATALOG_NAGRAN) ? n : String(KATALOG_NAGRAN) + n;
+  return String(KATALOG_NAGRAN) + "/" + n;
+}
+
+// "20261223_2150_RMF_FM.mp3" -> "23.12 21:50  RMF FM"
+inline String opisNagrania(const String& nazwa) {
+  String n = nazwa;
+  int sl = n.lastIndexOf('/'); if (sl >= 0) n = n.substring(sl + 1);
+  int kr = n.lastIndexOf('.'); if (kr > 0) n = n.substring(0, kr);
+  if (n.length() > 14 && n[8] == '_' && n[13] == '_') {
+    String s = n.substring(6, 8) + "." + n.substring(4, 6) + " " + n.substring(9, 11) + ":" + n.substring(11, 13) + "  " + n.substring(14);
+    s.replace('_', ' ');
+    return s;
+  }
+  n.replace('_', ' ');
+  return n;
+}
+
+// ---------- Nagrywanie ----------
+volatile bool nagrywa   = false;     // trwa nagrywanie
+volatile bool nagrStop  = false;     // prośba o zakończenie
+volatile uint32_t nagrBajty = 0;
+uint32_t nagrStart = 0;
+char     nagrUrl[256] = "";
+char     nagrPlik[96] = "";
+char     nagrBlad[48] = "";
+
+inline int nagrSekundy() { return nagrywa ? (millis() - nagrStart) / 1000 : -1; }
+
+static void zadanieNagrywania(void*) {
+  static uint8_t buf[4096];
+  bool https = strncmp(nagrUrl, "https", 5) == 0;
+  WiFiClient       zwykly;
+  WiFiClientSecure bezpieczny;
+  if (https) bezpieczny.setInsecure();
+  HTTPClient http;
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  http.setUserAgent("Sparrow");
+  http.setTimeout(8000);
+  const char* naglowki[] = {"Content-Type"};
+  http.collectHeaders(naglowki, 1);
+  File f;
+  int kod = -1;
+  if (https ? http.begin(bezpieczny, nagrUrl) : http.begin(zwykly, nagrUrl)) kod = http.GET();
+  if (kod != 200) {
+    snprintf(nagrBlad, sizeof(nagrBlad), "Stacja nie odpowiada (%d)", kod);
+  } else {
+    String typ = http.header("Content-Type");
+    const char* roz = ".mp3";
+    if (typ.indexOf("aac") >= 0 || typ.indexOf("mp4") >= 0) roz = ".aac";
+    else if (typ.indexOf("ogg") >= 0) roz = ".ogg";
+    else if (typ.indexOf("flac") >= 0) roz = ".flac";
+    strlcat(nagrPlik, roz, sizeof(nagrPlik));
+    f = SD_MMC.open(nagrPlik, FILE_WRITE);
+    if (!f) snprintf(nagrBlad, sizeof(nagrBlad), "Nie moge zapisac na karte");
+  }
+  if (f) {
+    Serial.printf("Nagrywanie: %s\n", nagrPlik);
+    WiFiClient* s = http.getStreamPtr();
+    uint32_t tFlush = millis(), tDanych = millis();
+    while (!nagrStop) {
+      int n = s->available();
+      if (n > 0) {
+        int r = s->readBytes(buf, min(n, (int)sizeof(buf)));
+        if (r > 0) {
+          if (f.write(buf, r) != (size_t)r) { snprintf(nagrBlad, sizeof(nagrBlad), "Blad zapisu - karta pelna?"); break; }
+          nagrBajty += r; tDanych = millis();
+        }
+      } else {
+        if (!s->connected() || millis() - tDanych > 15000) { snprintf(nagrBlad, sizeof(nagrBlad), "Stacja przerwala nadawanie"); break; }
+        vTaskDelay(pdMS_TO_TICKS(10));
+      }
+      if (millis() - tFlush > 5000) {
+        tFlush = millis();
+        f.flush();
+        if (kartaWolne() < 20ULL * 1024 * 1024) { snprintf(nagrBlad, sizeof(nagrBlad), "Karta pelna"); break; }
+        if (opc.nagrMaxMin && millis() - nagrStart > opc.nagrMaxMin * 60000UL) break;
+      }
+    }
+    f.close();
+    Serial.printf("Nagrywanie zakonczone: %u kB\n", (unsigned)(nagrBajty / 1024));
+  }
+  http.end();
+  if (nagrBlad[0]) Serial.printf("Nagrywanie: %s\n", nagrBlad);
+  nagrywa = false;
+  vTaskDelete(nullptr);
+}
+
+// Start nagrywania stacji (nazwa do pliku, adres strumienia). Zwraca false, gdy się nie da.
+inline bool nagrywanieStart(const char* nazwa, const char* url) {
+  if (nagrywa || !url) return false;
+  nagrBlad[0] = 0;
+  if (!kartaOk && !kartaStart()) { strcpy(nagrBlad, "Brak karty SD"); return false; }
+  if (WiFi.status() != WL_CONNECTED) { strcpy(nagrBlad, "Brak Wi-Fi"); return false; }
+  char czas[16];
+  struct tm t;
+  if (getLocalTime(&t, 0)) strftime(czas, sizeof(czas), "%Y%m%d_%H%M", &t);
+  else snprintf(czas, sizeof(czas), "nagr_%lu", (unsigned long)(millis() / 1000));
+  String s = bezOgonkow(nazwa);
+  String n = "";
+  for (unsigned i = 0; i < s.length() && n.length() < 24; i++) {
+    char c = s[i];
+    n += (isalnum((unsigned char)c) || c == '-') ? c : '_';
+  }
+  snprintf(nagrPlik, sizeof(nagrPlik), KATALOG_NAGRAN "/%s_%s", czas, n.c_str());
+  strlcpy(nagrUrl, url, sizeof(nagrUrl));
+  nagrBajty = 0; nagrStart = millis(); nagrStop = false; nagrywa = true;
+  if (xTaskCreatePinnedToCore(zadanieNagrywania, "nagr", 12288, nullptr, 1, nullptr, 1) != pdPASS) {
+    nagrywa = false; strcpy(nagrBlad, "Brak pamieci"); return false;
+  }
+  return true;
+}
+
+// Zakończenie nagrywania; czekaj = czekaj na zamknięcie pliku (np. przed wyłączeniem)
+inline void nagrywanieStop(bool czekaj = false) {
+  if (!nagrywa) return;
+  nagrStop = true;
+  if (czekaj) { uint32_t t0 = millis(); while (nagrywa && millis() - t0 < 3000) delay(20); }
+}
