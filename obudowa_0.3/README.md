@@ -24,7 +24,7 @@ Szkło ekranu zasłania całą płytkę razem z otworami, więc słupków od prz
 
 ## Założenia do sprawdzenia
 - **Góra ekranu**: karta SD u góry (jak na rysunku Waveshare), złącza po PRAWEJ patrząc od przodu. Na wewnętrznej stronie przodu są napisy „SD” i „ZŁĄCZA →”.
-- **Odbiornik podczerwieni**: otwór Ø5 nad gałką (x 193, z 58,5) pod VS1838B. Łatwo przesunąć albo zmienić.
+- **Odbiornik podczerwieni** HX1838: otwór Ø5 pod gałką, z prawej (x 208, z 12), zgodnie z prośbą Adama. Uchwyt dorobię, gdy będzie wiadomo, czy to sam element, czy płytka.
 - Gwint dystansów przyjęty jako M2,5.
 
 Współrzędne: x od lewej patrząc od przodu, y od przodu, z od dołu spodu.

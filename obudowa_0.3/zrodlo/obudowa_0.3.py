@@ -76,8 +76,8 @@ BZ0 = SCR_CZ - PCB_H/2
 WIN_W, WIN_H = 62.0, 47.0
 for bx in BOARD_X0:
     front = chamfer_window(front, bx + sum(AA_U)/2, BZ0 + sum(AA_V)/2, WIN_W, WIN_H)
-# Odbiornik podczerwieni (zalozenie: VS1838B, glowka ~Ø4.6): otwor nad galka
-IR_X, IR_Z, IR_D = 193.0, 58.5, 5.0
+# Odbiornik podczerwieni HX1838 (glowka ~Ø4.6): otwor pod galka, z prawej (Adam 23.12)
+IR_X, IR_Z, IR_D = 208.0, 12.0, 5.0
 front = front.cut(cq.Workplane("XZ", origin=(0, Y1 + 1, 0)).center(IR_X, IR_Z).circle(IR_D/2).extrude(T + 2))
 ENC = [(193.0, 35.0)]                    # jedna galka halo
 for ex, ez in ENC:
