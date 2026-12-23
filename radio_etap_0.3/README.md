@@ -94,8 +94,11 @@ Nie trzeba żadnej dodatkowej biblioteki.
 
 | Pin ekranu Waveshare 19804 | LCD_DC | LCD_CS | CLK | MOSI | MISO | LCD_BL | LCD_RST | TP_CS |
 |---|---|---|---|---|---|---|---|---|
-| Ekran 1 (lewy, SPI2) | 42 | 1 | 40 | 41 | 35 | 39 | 2 | 37 |
-| Ekran 2 (prawy, SPI3) | 6 | 4 | 15 | 7 | 3 | 16 | 5 | 18 |
+| Ekran 1 (lewy, SPI2) | 6 | 4 | 15 | 7 | 3 | 16 | 5 | 18 |
+| Ekran 2 (prawy, SPI3) | 42 | 1 | 40 | 41 | 35 | 39 | 2 | 37 |
+
+(Lewy/prawy patrząc od przodu, gałka po prawej. Zestawy pinów zamienione w programie 2026-12-23,
+bo ekrany zostały podłączone odwrotnie – bez przelutowania.)
 
 VSYS → 5 V, GND → GND. TP_IRQ, 3V3 i linie karty SD na ekranach niepodłączone.
 

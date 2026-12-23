@@ -13,29 +13,32 @@
 // Pozycje na listwie ekranu (od strony USB, płytka od tyłu): DC 11, CS 12, CLK 14, MOSI 15,
 // MISO 16, BL 17, RST 20 (rząd z napisami LCD_); VSYS 2, GND 3, TP_CS 20 (rząd z VSYS).
 
+// UWAGA 2026-12-23: po podłączeniu okazało się, że ekrany są zamienione - zestawy pinów zamienione
+// w programie (bez przelutowania). Lewy (patrząc od przodu, gałka po prawej) = piny 6/4/15/7/3/16/5/18.
+
 // Ekran 1 (LEWY, sterowanie) - szyna SPI2
 //   pin ekranu:  LCD_DC LCD_CS CLK MOSI MISO LCD_BL LCD_RST TP_CS
-//   GPIO:          42     1    40   41   35    39     2      37
-#define PIN_TFT_DC    42
-#define PIN_TFT_CS     1
-#define PIN_SCK       40
-#define PIN_MOSI      41
-#define PIN_MISO      35     // wspólne MISO obrazu i dotyku
-#define PIN_TFT_BL    39     // podświetlenie, świeci stanem wysokim
-#define PIN_TFT_RST    2
-#define PIN_T_CS      37     // TP_CS - dotyk na tej samej szynie
+//   GPIO:           6     4    15    7    3    16     5      18
+#define PIN_TFT_DC    6
+#define PIN_TFT_CS     4
+#define PIN_SCK       15
+#define PIN_MOSI      7
+#define PIN_MISO       3     // wspólne MISO obrazu i dotyku (GPIO3: pin startowy JTAG, bez eFuse bez znaczenia)
+#define PIN_TFT_BL    16     // podświetlenie, świeci stanem wysokim
+#define PIN_TFT_RST    5
+#define PIN_T_CS      18     // TP_CS - dotyk na tej samej szynie
 
 // Ekran 2 (PRAWY, wyświetlacz) - szyna SPI3
 //   pin ekranu:  LCD_DC LCD_CS CLK MOSI MISO LCD_BL LCD_RST TP_CS
-//   GPIO:           6     4    15    7    3    16     5      18
-#define P2_DC          6
-#define P2_CS          4
-#define P2_SCK        15
-#define P2_MOSI        7
-#define P2_MISO        3     // GPIO3 to pin startowy JTAG, ale bez ustawionego eFuse nie ma znaczenia (był już T_DO)
-#define P2_BL         16
-#define P2_RST         5
-#define P2_T_CS       18
+//   GPIO:          42     1    40   41   35    39     2      37
+#define P2_DC          42
+#define P2_CS          1
+#define P2_SCK        40
+#define P2_MOSI        41
+#define P2_MISO       35
+#define P2_BL         39
+#define P2_RST         2
+#define P2_T_CS       37
 
 // Obrót ekranów: 1 albo 3 (poziomo). Jeśli obraz jest do góry nogami -> zmień na drugą wartość.
 #define ROTACJA_EKRANU1  3
