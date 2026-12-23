@@ -79,19 +79,21 @@ for bx in BOARD_X0:
 # patrzy w strone krotszego boku z 2 otworami (rozstaw 11.1, 2.1 od krawedzi), konczy sie ~2.4 mm przed krawedzia.
 # Plytka lezy poziomo, elementami do gory, krawedzia z otworami dosunieta do przodu; przykrecona do bloczka pod nia.
 # Otwor pod galka, z prawej (Adam 23.12).
+IR_ON = False                                      # Adam 23.12: na razie bez pilota - bez otworu i uchwytu IR
 IR_X, IR_D = 206.0, 5.5
 IR_PCB_W, IR_PCB_L, IR_PCB_T = 15.3, 19.1, 1.6
 IR_HEAD_Z = 2.8                                    # os glowki nad wierzchem plytki (zalozenie)
 IR_PCB_Z1 = 11.2                                   # wierzch plytki
 IR_Z = IR_PCB_Z1 + IR_HEAD_Z                       # 14.0
 IR_HOLES = [(IR_X - 5.55, Y1 + 2.1), (IR_X + 5.55, Y1 + 2.1)]
-front = front.cut(cq.Workplane("XZ", origin=(0, Y1 + 1, 0)).center(IR_X, IR_Z).circle(IR_D/2).extrude(T + 2))
-front = front.cut(cq.Workplane("XZ", origin=(0, Y0 + 1.0, 0)).center(IR_X, IR_Z).circle(IR_D/2)
+if IR_ON:
+  front = front.cut(cq.Workplane("XZ", origin=(0, Y1 + 1, 0)).center(IR_X, IR_Z).circle(IR_D/2).extrude(T + 2))
+  front = front.cut(cq.Workplane("XZ", origin=(0, Y0 + 1.0, 0)).center(IR_X, IR_Z).circle(IR_D/2)
                   .workplane(offset=1.01).circle(IR_D/2 + 1.0).loft())          # faza od przodu (szersze pole widzenia)
 ir_blk = box(IR_X - 9, IR_X + 9, Y1 - 0.01, Y1 + 8, PZ0, IR_PCB_Z1 - IR_PCB_T)
 for hx, hy in IR_HOLES:
     ir_blk = ir_blk.cut(cq.Workplane("XY").workplane(offset=IR_PCB_Z1 - IR_PCB_T - 5).center(hx, hy).circle(0.9).extrude(6))
-front = front.union(ir_blk)                         # wkrety M2 (otwory Ø1.8, gl. 5 mm)
+if IR_ON: front = front.union(ir_blk)                         # wkrety M2 (otwory Ø1.8, gl. 5 mm)
 ENC = [(193.0, 35.0)]                    # jedna galka halo
 for ex, ez in ENC:
     ring = cq.Workplane("XZ", origin=(0, Y1 + 1, 0)).center(ex, ez).circle(16.0).circle(14.0).extrude(T + 2)
@@ -286,10 +288,11 @@ if __name__ == "__main__":
         b = q.val().BoundingBox(); q = q.translate((-b.xmin, -b.ymin, -b.zmin))
         cq.exporters.export(q, os.path.join(OUT, "stl", n + ".stl"), tolerance=0.05, angularTolerance=0.1)
         b = q.val().BoundingBox(); print(n, "bed %.1f x %.1f x %.1f" % (b.xlen, b.ylen, b.zlen))
-    q = front.intersect(box(IR_X - 12, IR_X + 12, -1, 20, 0, 24)).rotate((0,0,0), (1,0,0), 90)
-    b = q.val().BoundingBox(); q = q.translate((-b.xmin, -b.ymin, -b.zmin))
-    cq.exporters.export(q, os.path.join(OUT, "stl", "probka_ir.stl"), tolerance=0.05, angularTolerance=0.1)
-    b = q.val().BoundingBox(); print("probka_ir", "bed %.1f x %.1f x %.1f" % (b.xlen, b.ylen, b.zlen))
+    if IR_ON:
+     q = front.intersect(box(IR_X - 12, IR_X + 12, -1, 20, 0, 24)).rotate((0,0,0), (1,0,0), 90)
+     b = q.val().BoundingBox(); q = q.translate((-b.xmin, -b.ymin, -b.zmin))
+     cq.exporters.export(q, os.path.join(OUT, "stl", "probka_ir.stl"), tolerance=0.05, angularTolerance=0.1)
+     b = q.val().BoundingBox(); print("probka_ir", "bed %.1f x %.1f x %.1f" % (b.xlen, b.ylen, b.zlen))
     q = back.intersect(box(DAC_CX - 25, DAC_CX + 25, D - 10, D + 1, Z0, Z0 + 30)).rotate((0,0,0), (1,0,0), -90)
     b = q.val().BoundingBox(); q = q.translate((-b.xmin, -b.ymin, -b.zmin))
     cq.exporters.export(q, os.path.join(OUT, "stl", "probka_tyl_rca.stl"), tolerance=0.05, angularTolerance=0.1)
@@ -320,9 +323,9 @@ def dummies():
             for v in HOLES_V:
                 d["atrapa_dystans_%d_%d_%d" % (k, int(u), int(v))] = (cq.Workplane("XZ", origin=(0, STRIP_Y0 - 0.02, 0))
                     .center(bx + u, BZ0 + v).polygon(6, 5.8).extrude(STANDOFF - 0.04))
-    d["atrapa_ir_plytka"] = box(IR_X - IR_PCB_W/2, IR_X + IR_PCB_W/2, Y1 + 0.05, Y1 + IR_PCB_L, IR_PCB_Z1 - IR_PCB_T + 0.02, IR_PCB_Z1)
-    d["atrapa_ir_glowka"] = box(IR_X - 3.55, IR_X + 3.55, Y1 + 2.4, Y1 + 9.5, IR_PCB_Z1 + 0.02, IR_PCB_Z1 + 5.6)
-    d["atrapa_ir_piny"] = box(IR_X - 3.5, IR_X + 3.5, Y1 + IR_PCB_L, Y1 + IR_PCB_L + 6, IR_PCB_Z1 - 1, IR_PCB_Z1)
+    if IR_ON: d["atrapa_ir_plytka"] = box(IR_X - IR_PCB_W/2, IR_X + IR_PCB_W/2, Y1 + 0.05, Y1 + IR_PCB_L, IR_PCB_Z1 - IR_PCB_T + 0.02, IR_PCB_Z1)
+    if IR_ON: d["atrapa_ir_glowka"] = box(IR_X - 3.55, IR_X + 3.55, Y1 + 2.4, Y1 + 9.5, IR_PCB_Z1 + 0.02, IR_PCB_Z1 + 5.6)
+    if IR_ON: d["atrapa_ir_piny"] = box(IR_X - 3.5, IR_X + 3.5, Y1 + IR_PCB_L, Y1 + IR_PCB_L + 6, IR_PCB_Z1 - 1, IR_PCB_Z1)
     # niebieskie diody 3 mm w oprawce, enkodery EC11 (12 x 12 x 6.5)
     for i, (ex, ez) in enumerate(ENC):
         for k, (lx, lz) in enumerate(led_pos(ex, ez)):

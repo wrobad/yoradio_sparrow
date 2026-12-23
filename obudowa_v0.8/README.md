@@ -9,7 +9,6 @@ Ten sam przód (wyższy o 4 mm, bo pokrywa jest wsuwana) jest w nowej linii jako
 - `stl/listwa_boczna.stl`: **2 sztuki** (lewa przy ekranie 1, ta sama obrócona jako prawa przy ekranie 2).
 - `stl/listwa_srodkowa.stl`: 1 sztuka (między ekranami).
 - `stl/probka_ekran.stl`: lewa część przodu z jednym ekranem i słupkami do szybkiej próby.
-- `stl/probka_ir.stl`: mały kawałek przodu z otworem i bloczkiem na płytkę odbiornika IR.
 
 ## Mocowanie ekranów
 Szkło ekranu zasłania całą płytkę razem z otworami, więc słupków od przodu nie da się zrobić.
@@ -27,7 +26,7 @@ Szkło ekranu zasłania całą płytkę razem z otworami, więc słupków od prz
 
 ## Założenia do sprawdzenia
 - **Góra ekranu**: karta SD u góry (jak na rysunku Waveshare), złącza po PRAWEJ patrząc od przodu. Na wewnętrznej stronie przodu są napisy „SD” i „ZŁĄCZA →”.
-- **Odbiornik podczerwieni** HX1838 na płytce ok. 19,1 × 15,3 (ze zdjęcia Adama): otwór Ø5,5 z fazą od przodu pod gałką, z prawej (x 206, z 14). Płytka leży poziomo, elementami do góry, krawędzią z otworami dosunięta do przodu, przykręcona 2 wkrętami M2 do bloczka pod nią (otwory Ø1,8 co 11,1 mm). Założone: oś główki 2,8 mm nad płytką; sprawdź na `stl/probka_ir.stl`.
+- **Odbiornik podczerwieni**: na razie bez otworu i uchwytu (Adam 23.12: pilot później, z szybką z plexi będzie inny przód). Gotowy uchwyt pod płytkę HX1838 jest w skrypcie, włącza się przez IR_ON = True.
 - Gwint dystansów przyjęty jako M2,5.
 
 Współrzędne: x od lewej patrząc od przodu, y od przodu, z od dołu spodu.
