@@ -2,7 +2,7 @@
 
 Obudowa 0.1 (v0.7) z **nowym przodem pod ekrany IPS Waveshare Pico-ResTouch-LCD-2.8**. Boki, spód, tył, pokrywa, dyfuzor i gałka bez zmian (te same co w 0.1 / v0.7, nie trzeba ich drukować ponownie).
 
-Ten sam przód (wyższy o 4 mm, bo pokrywa jest wsuwana) jest w nowej linii jako obudowa_0.3 (pokrywa bez śrub).
+Ten sam przód (wyższy o 4 mm, bo pokrywa jest wsuwana) jest w nowej linii jako obudowa_0.2 (pokrywa bez śrub).
 
 ## Do druku
 - `stl/przod.stl`: nowy przód.

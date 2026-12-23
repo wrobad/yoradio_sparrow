@@ -1,7 +1,5 @@
-# Obudowa Sparrow 0.2 (2026-12-21; z obudowy 0.1 = v0.7) - dwa ekrany 2.8" dotykowe obok siebie + jedna galka halo. 225 x 160 x 70.
-# Zmiana: pokrywa nie jest wsuwana - pelna plyta lezy na bokach, przodzie i tyle (jak spod), bez widocznych wkretow.
-# Pokrywa ma 4 slupki przy bokach, przykrecane od spodu (Adam 21.12 wybral wariant A).
-# Mocowanie ekranow jak sprawdzone w v0.3 (slupki 76.1 x 44.4, okno 2 mm w lewo wzgledem szkla).
+# Obudowa Sparrow 0.2 (2026-12-21/23), nowa linia: pokrywa bez widocznych wkretow, przykrecana od spodu w slupki
+# + NOWY PRZOD pod ekrany IPS Waveshare Pico-ResTouch-LCD-2.8 (19804) + odbiornik IR HX1838. 225 x 160 x 70.
 # Wszystkie czesci drukowane na plasko, licem zewnetrznym do stolu, bez podpor.
 # Spod przykrecany od dolu do bokow, przodu i tylu; pokrywa przykrecana od dolu przez spod w jej slupki.
 import cadquery as cq, math, os, sys
@@ -31,7 +29,7 @@ Z0 = T                     # gorna powierzchnia spodu - na niej stoja boki, przo
 Y0, Y1 = REC, REC + T      # przod: lico zewn. i wewn.
 XI = T + C                 # krawedz plyty miedzy bokami
 TIP = T - GD + C           # koniec piora
-# obudowa 0.2: pokrywa = pelna plyta W x D na wierzchu (jak spod), boki/przod/tyl koncza sie pod nia
+# obudowa 0.2+: pokrywa = pelna plyta W x D na wierzchu (jak spod), boki/przod/tyl koncza sie pod nia
 LZ1 = H                    # 70
 LZ0 = H - T                # 66 - gorna krawedz bokow, spod pokrywy
 # ---------- BOK (lewy; prawy = lustro)
@@ -47,7 +45,7 @@ side_r = mirror_x(side)
 PZ0, PZ1 = Z0 + C, LZ0 - C
 front = box(XI, W - XI, Y0, Y1, PZ0, PZ1).union(box(TIP, W - TIP, Y0, Y0 + TG, PZ0, PZ1))
 PANEL_SCREW_X = (25.0, 193.0)  # v0.5: lewy = niski bloczek pod ekranem 1 (plytka od z=10), prawy pod galka
-PANEL_BLK_H = {25.0: 5.4, 193.0: 10.0, 210.0: 10.0}
+PANEL_BLK_H = {25.0: 5.0, 193.0: 10.0, 210.0: 10.0}
 BACK_SCREW_X = (25.0, 210.0)   # v0.7: prawy bloczek tylu przesuniety z 193 na 210 (miejsce na DAC)
 back_blank = front
 for x in BACK_SCREW_X:
@@ -61,10 +59,38 @@ def chamfer_window(part, cx, cz, w, h, ch=2.0):
     fr = (cq.Workplane("XZ", origin=(0, Y0 + ch, 0)).center(cx, cz).rect(w, h)
           .workplane(offset=ch + 0.01).rect(w + 2*ch + 0.02, h + 2*ch + 0.02).loft())
     return part.cut(hole).cut(fr)
-SCREENS = (45.9, 132.5)                  # srodki szkla: plytki 5.0-91.0 i 91.6-177.6 (na styk, 0.6 mm)
-WIN_DX = -2.0                            # okno 2 mm w LEWO (patrzac od przodu) wzgledem szkla - Adam 16.12 po 2 probkach
-for c in SCREENS:
-    front = chamfer_window(front, c + WIN_DX, 35, 62, 47)      # ekran 2.8"
+# ---------- EKRANY IPS (0.3): Waveshare Pico-ResTouch-LCD-2.8, wymiary z modelu 3D producenta + pomiar Adama 23.12
+# (plytka 52.1, szklo 49.7). Uklad lokalny plytki patrzac OD PRZODU: u od lewej krawedzi plytki, v od dolu.
+# Karta SD u gory (jak na rysunku Waveshare), zlacza 2x20 po PRAWEJ patrzac od przodu.
+PCB_L, PCB_H = 70.2, 52.2
+GLASS_U, GLASS_V = (0.7, 69.9), (0.6, 50.6)        # szklo z dotykiem 69.2 x 50
+AA_U, AA_V = (8.8, 67.1), (3.7, 47.5)              # obraz (z modelu), 57.6 x 43.2 wg opisu
+HOLES_U, HOLES_V = (4.0, 66.2), (4.6, 47.6)        # otwory Ø2.5 (u gory fasolka 46.8-48.8)
+STACK = 3.7                                        # od lica plytki do wierzchu szkla (model 3D)
+STANDOFF = 17.2                                    # tulejka + dystans szesciokatny od tylu plytki (pomiar Adama)
+SCR_CZ = 35.5                                      # srodek plytki w z (plytka z 9.4-61.6)
+BOARD_X0 = (13.2, 91.4)                            # lewe krawedzie plytek (odstep 8 mm na wspolny slupek)
+BZ0 = SCR_CZ - PCB_H/2
+WIN_W, WIN_H = 62.0, 47.0
+for bx in BOARD_X0:
+    front = chamfer_window(front, bx + sum(AA_U)/2, BZ0 + sum(AA_V)/2, WIN_W, WIN_H)
+# Odbiornik podczerwieni HX1838 na plytce ~19.1 x 15.3 (zdjecie Adama 23.12, papier mm): glowka lezy na plytce,
+# patrzy w strone krotszego boku z 2 otworami (rozstaw 11.1, 2.1 od krawedzi), konczy sie ~2.4 mm przed krawedzia.
+# Plytka lezy poziomo, elementami do gory, krawedzia z otworami dosunieta do przodu; przykrecona do bloczka pod nia.
+# Otwor pod galka, z prawej (Adam 23.12).
+IR_X, IR_D = 206.0, 5.5
+IR_PCB_W, IR_PCB_L, IR_PCB_T = 15.3, 19.1, 1.6
+IR_HEAD_Z = 2.8                                    # os glowki nad wierzchem plytki (zalozenie)
+IR_PCB_Z1 = 11.2                                   # wierzch plytki
+IR_Z = IR_PCB_Z1 + IR_HEAD_Z                       # 14.0
+IR_HOLES = [(IR_X - 5.55, Y1 + 2.1), (IR_X + 5.55, Y1 + 2.1)]
+front = front.cut(cq.Workplane("XZ", origin=(0, Y1 + 1, 0)).center(IR_X, IR_Z).circle(IR_D/2).extrude(T + 2))
+front = front.cut(cq.Workplane("XZ", origin=(0, Y0 + 1.0, 0)).center(IR_X, IR_Z).circle(IR_D/2)
+                  .workplane(offset=1.01).circle(IR_D/2 + 1.0).loft())          # faza od przodu (szersze pole widzenia)
+ir_blk = box(IR_X - 9, IR_X + 9, Y1 - 0.01, Y1 + 8, PZ0, IR_PCB_Z1 - IR_PCB_T)
+for hx, hy in IR_HOLES:
+    ir_blk = ir_blk.cut(cq.Workplane("XY").workplane(offset=IR_PCB_Z1 - IR_PCB_T - 5).center(hx, hy).circle(0.9).extrude(6))
+front = front.union(ir_blk)                         # wkrety M2 (otwory Ø1.8, gl. 5 mm)
 ENC = [(193.0, 35.0)]                    # jedna galka halo
 for ex, ez in ENC:
     ring = cq.Workplane("XZ", origin=(0, Y1 + 1, 0)).center(ex, ez).circle(16.0).circle(14.0).extrude(T + 2)
@@ -76,35 +102,49 @@ for ex, ez in ENC:
                       .extrude(Y1 + 1 - (Y0 + 2.0)))   # za szprychami pelny pierscien na dyfuzor
     front = front.cut(cq.Workplane("XZ", origin=(0, Y1 + 1, 0)).center(ex, ez).circle(3.75).extrude(T + 2))
 
-# ---------- MOCOWANIE EKRANOW
-# Ekran 2.8" ILI9341 SPI V1.2 (czerwona plytka 86 x 50). v0.3: wymiary ZMIERZONE na zdjeciach Adama (2026-12-16):
-# otwory Ø3.2, rozstaw 76.1 x 44.4, ~2.85 mm od krawedzi bez pinow, ~7.0 mm od krawedzi z pinami, ~2.8 od gory/dolu.
-# Szklo z dotykiem 69.1 x 50 lezy na srodku MIEDZY otworami (nie na srodku plytki) -> plytka przesunieta o 2.05 mm.
-# Piny (zlacze) po PRAWEJ patrzac od przodu radia (po lewej patrzac od srodka) - inaczej plytka nie miesci sie przy boku.
-SCR_CZ = 35
-PCB_L, PCB_H = 86.0, 50.0
-HOLE_DX, HOLE_DZ = 76.1, 44.4
-HOLE_EDGE = 2.85                         # od krawedzi bez pinow (lewej od przodu)
-GLASS_L = 69.1
-STACK = 4.4                              # od lica plytki do wierzchu szkla z dotykiem - v0.5b: zmierzone ze zdjec wydruku (bylo 5.5 -> szpara 1.6 mm)
-GAP = 0.0                                # szklo dolega do przodu (Adam 16.12)
-POST_Y1 = Y1 + GAP + STACK               # tu lezy plytka
-POST_R = 3.0                             # slupek Ø6: ~0.5 mm luzu do konca szkla
-SCR_HOLES = [(c + sx*HOLE_DX/2, SCR_CZ + sz*HOLE_DZ/2) for c in SCREENS for sx in (-1, 1) for sz in (-1, 1)]
-for hx, hz in SCR_HOLES:
-    post = cq.Workplane("XZ", origin=(0, POST_Y1, 0)).center(hx, hz).circle(POST_R).extrude(POST_Y1 - Y1 + 0.01)
-    hole = (cq.Workplane("XZ", origin=(0, POST_Y1 + 1, 0)).center(hx, hz).circle(1.25)
-            .extrude(POST_Y1 - Y1 - 1.0 + 1))  # okragly otwor Ø2.5 pod wkret 2.9 / M3 samogwintujacy, gl. 5 mm
+# ---------- MOCOWANIE EKRANOW (0.3): szklo zaslania otwory plytki, wiec plytke dociskaja OD TYLU listwy
+# przykrecone do dystansow w rogach plytki (wkret M2.5) i do slupkow w przodzie (wkret 2.9 / M3 samogwint.).
+GAP = 0.0                                          # szklo dolega do przodu
+PCB_Y0 = Y1 + GAP + STACK                          # lico plytki
+STRIP_Y0 = PCB_Y0 + 1.6 + STANDOFF                 # tu zaczyna sie listwa (koniec dystansow)
+STRIP_T = 4.0
+POST_R = 3.5
+POSTS_X = (BOARD_X0[0] - 5.0, (BOARD_X0[0] + PCB_L + BOARD_X0[1]) / 2, BOARD_X0[1] + PCB_L + 5.0)
+for px in POSTS_X:
+    post = cq.Workplane("XZ", origin=(0, STRIP_Y0, 0)).center(px, SCR_CZ).circle(POST_R).extrude(STRIP_Y0 - Y1 + 0.01)
+    hole = cq.Workplane("XZ", origin=(0, STRIP_Y0 + 1, 0)).center(px, SCR_CZ).circle(1.25).extrude(13)
     front = front.union(post).cut(hole)
-# Ramka swiatloszczelna wokol szkla (Adam 16.12): scianka 1.2 mm, 0.3 mm luzu do szkla, wysokosc do 0.3 mm pod plytka
+# Ramka swiatloszczelna wokol szkla: scianka 1.2 mm, 0.3 mm luzu do szkla, wysokosc do 0.3 mm pod plytka
 FR_T, FR_C = 1.2, 0.3
-GLASS_H = 50.0
-for c in SCREENS:
-    ox0, ox1 = c - GLASS_L/2 - FR_C - FR_T, c + GLASS_L/2 + FR_C + FR_T
-    oz0, oz1 = SCR_CZ - GLASS_H/2 - FR_C - FR_T, SCR_CZ + GLASS_H/2 + FR_C + FR_T
-    fr = box(ox0, ox1, Y1 - 0.01, POST_Y1 - 0.3, oz0, oz1).cut(
-         box(ox0 + FR_T, ox1 - FR_T, Y1 - 1, POST_Y1, oz0 + FR_T, oz1 - FR_T))
+for bx in BOARD_X0:
+    ox0, ox1 = bx + GLASS_U[0] - FR_C - FR_T, bx + GLASS_U[1] + FR_C + FR_T
+    oz0, oz1 = BZ0 + GLASS_V[0] - FR_C - FR_T, BZ0 + GLASS_V[1] + FR_C + FR_T
+    fr = box(ox0, ox1, Y1 - 0.01, PCB_Y0 - 0.3, oz0, oz1).cut(
+         box(ox0 + FR_T, ox1 - FR_T, Y1 - 1, PCB_Y0, oz0 + FR_T, oz1 - FR_T))
     front = front.union(fr)
+# Listwy dociskowe (osobne czesci, drukowane na plasko)
+SV0, SV1 = BZ0 + 0.6, BZ0 + PCB_H - 0.6
+def strip_holes(part, xs):
+    for x in xs:
+        for v in HOLES_V:
+            part = part.cut(cq.Workplane("XZ", origin=(0, STRIP_Y0 + STRIP_T + 1, 0)).center(x, BZ0 + v).circle(1.45).extrude(STRIP_T + 2))
+    return part
+def post_hole(part, px):
+    return part.cut(cq.Workplane("XZ", origin=(0, STRIP_Y0 + STRIP_T + 1, 0)).center(px, SCR_CZ).circle(1.7).extrude(STRIP_T + 2))
+def side_strip():   # lewa listwa ekranu 1; prawa listwa ekranu 2 to ta sama czesc obrocona
+    bx = BOARD_X0[0]
+    st = box(bx + 0.5, bx + 7.5, STRIP_Y0, STRIP_Y0 + STRIP_T, SV0, SV1).edges("|Y").fillet(2)
+    ear = box(POSTS_X[0] - 3.7, bx + 2, STRIP_Y0, STRIP_Y0 + STRIP_T, SCR_CZ - 5, SCR_CZ + 5).edges("|Y").fillet(2)
+    return post_hole(strip_holes(st.union(ear), [bx + HOLES_U[0]]), POSTS_X[0])
+def mid_strip():    # wspolna listwa miedzy ekranami
+    x0, x1 = BOARD_X0[0] + PCB_L - 7.5, BOARD_X0[1] + 7.5
+    st = box(x0, x1, STRIP_Y0, STRIP_Y0 + STRIP_T, SV0, SV1).edges("|Y").fillet(2)
+    st = st.cut(box(x0 + 3, x1 - 3, STRIP_Y0 - 1, STRIP_Y0 + STRIP_T + 1, SV0 + 9, SCR_CZ - 7).edges("|Y").fillet(2))
+    st = st.cut(box(x0 + 3, x1 - 3, STRIP_Y0 - 1, STRIP_Y0 + STRIP_T + 1, SCR_CZ + 7, SV1 - 9).edges("|Y").fillet(2))
+    return post_hole(strip_holes(st, [BOARD_X0[0] + HOLES_U[1], BOARD_X0[1] + HOLES_U[0]]), POSTS_X[1])
+strip_l = side_strip()
+strip_r = strip_l.mirror("YZ", basePointVector=((POSTS_X[0] + POSTS_X[2]) / 2, 0, 0))   # dla podgladu (otwory sa symetryczne)
+strip_m = mid_strip()
 # Oznaczenia na wewnetrznej stronie przodu (czytelne od srodka, wypukle 0.4 mm)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 INNER = cq.Plane(origin=(0, Y1 - 0.01, 0), xDir=(-1, 0, 0), normal=(0, 1, 0))   # u = -X, v = Z
@@ -115,11 +155,11 @@ def arrow(x, z, ang, L=3.4, w=1.2, hw=3.0, hl=1.8):
     pts = [(-L/2, -w/2), (L/2 - hl, -w/2), (L/2 - hl, -hw/2), (L/2, 0), (L/2 - hl, hw/2), (L/2 - hl, w/2), (-L/2, w/2)]
     wp = [(-(x + t*ux + n*px), z + t*uz + n*pz) for t, n in pts]
     return cq.Workplane(INNER).polyline(wp).close().extrude(0.41)
-MARK_Z = 6.3                              # pod oknem (u gory koliduje z pokrywa)
-for c in SCREENS:
-    d = c - 48
-    front = front.union(arrow(36 + d, MARK_Z, 90)).union(label("GÓRA", 48 + d, MARK_Z))
-    front = front.union(label("PINY", 68 + d, MARK_Z)).union(arrow(80 + d, MARK_Z, 0))
+MARK_Z = 6.3                              # pod plytka (u gory koliduje z pokrywa)
+for bx in BOARD_X0:
+    d = bx + 35.1 - 48
+    front = front.union(arrow(36 + d, MARK_Z, 90)).union(label("SD", 44 + d, MARK_Z))
+    front = front.union(label("ZŁĄCZA", 64 + d, MARK_Z)).union(arrow(78 + d, MARK_Z, 0))
 # ---------- TYL
 back = mirror_y(back_blank)
 def rr(cx, cz, w, h, r):
@@ -164,10 +204,10 @@ for x in BACK_SCREW_X:
     bottom = bottom.cut(csk(x, D - Y1 - 4))
 # obudowa 0.2: slupki pokrywy przy bokach (omijaja bloczki bokow y 30/80/130, ESP od x 29, DAC do x 199.5)
 COL_Y = (55.0, 105.0)
-COL_A = 10.0                                    # slupek 10 x 10
-COL_X = (XI, W - XI - COL_A)                    # x poczatku slupka: 4.2 od lewej, lustrzanie z prawej
+COL_A = 10.0
+COL_X = (XI, W - XI - COL_A)
 COL_HOLE_DEPTH = 15.0
-COLS = [(x0 + COL_A/2, y) for x0 in COL_X for y in COL_Y]   # osie wkretow
+COLS = [(x0 + COL_A/2, y) for x0 in COL_X for y in COL_Y]
 for x, y in COLS:
     bottom = bottom.cut(csk(x, y))
 for x in (25, W - 25):                                  # wglebienia na gumowe nozki 10 mm
@@ -176,9 +216,9 @@ for x in (25, W - 25):                                  # wglebienia na gumowe n
 VENT_X0, VENT_P = 102.5, 8.5                            # v0.7: wentylacja miedzy ESP (do x 100) a DAC (od x 150.5)
 for i in range(6):                                      # wentylacja
     bottom = bottom.cut(box(VENT_X0 + i*VENT_P, VENT_X0 + 4 + i*VENT_P, 40, 140, -1, T + 1).edges("|Z").fillet(1.9))
-# ---------- POKRYWA (obudowa 0.2): pelna plyta jak spod, od spodu kolnierz miedzy sciankami i 4 slupki do dna,
-# przykrecana od dolu 4 wkretami przez spod (te same wkrety co boki). Na wierzchu zadnych otworow.
-LIP_W, LIP_H = 1.6, 3.0                          # kolnierz: trzyma boki prosto i ustawia pokrywe
+# ---------- POKRYWA (0.2): pelna plyta jak spod, od spodu kolnierz miedzy sciankami i 4 slupki do dna,
+# przykrecana od dolu 4 wkretami przez spod. Na wierzchu zadnych otworow.
+LIP_W, LIP_H = 1.6, 3.0
 lid = box(0, W, 0, D, LZ0, LZ1)
 lx0, lx1, ly0, ly1 = XI, W - XI, Y1 + C, D - Y1 - C
 lip = box(lx0, lx1, ly0, ly1, LZ0 - LIP_H, LZ0 + 0.01).cut(box(lx0 + LIP_W, lx1 - LIP_W, ly0 + LIP_W, ly1 - LIP_W, LZ0 - LIP_H - 1, LZ0 + 1))
@@ -235,30 +275,37 @@ def esp_holder():
          .text("USB", 3.5, 0.6, fontPath=FONT, halign="center", valign="center"))
     return b.union(t)
 parts = {"bok_lewy": side, "bok_prawy": side_r, "spod": bottom, "przod": front, "tyl": back,
-         "pokrywa": lid, "dyfuzor": diffuser(*ENC[0]), }
+         "pokrywa": lid, "dyfuzor": diffuser(*ENC[0]), "listwa_boczna": strip_l, "listwa_boczna_2": strip_r, "listwa_srodkowa": strip_m}
 bottom = bottom.union(dac_holder()).union(esp_holder())   # v0.7: podstawki wbudowane w spod
 parts["spod"] = bottom
 if __name__ == "__main__":
     cols = {"bok_lewy": "burlywood", "bok_prawy": "burlywood", "spod": "gray40", "przod": "gray20",
-            "tyl": "gray30", "pokrywa": "gray25", "dyfuzor": "white", "podstawka_dac": "orange", "podstawka_esp": "orange"}
+            "tyl": "gray30", "pokrywa": "gray25", "dyfuzor": "white", "podstawka_dac": "orange", "podstawka_esp": "orange",
+            "listwa_boczna": "orange", "listwa_boczna_2": "orange", "listwa_srodkowa": "orange"}
     asm = cq.Assembly(name="obudowa_0.2")
     for n, p in parts.items():
         asm.add(p, name=n, color=cq.Color(cols[n]))
     asm.save(os.path.join(OUT, "obudowa_0.2.step"))
     rot = {"bok_lewy": ((0,1,0), -90), "bok_prawy": ((0,1,0), 90), "spod": None, "przod": ((1,0,0), 90),
-           "tyl": ((1,0,0), -90), "pokrywa": ((1,0,0), 180), "listwa_paska": ((1,0,0), 90), "dyfuzor": ((1,0,0), -90), "podstawka_dac": None, "podstawka_esp": None}
+           "tyl": ((1,0,0), -90), "pokrywa": ((1,0,0), 180), "listwa_paska": ((1,0,0), 90), "dyfuzor": ((1,0,0), -90), "podstawka_dac": None, "podstawka_esp": None,
+           "listwa_boczna": ((1,0,0), 90), "listwa_boczna_2": ((1,0,0), 90), "listwa_srodkowa": ((1,0,0), 90)}
     for n, p in parts.items():
+        if n == "listwa_boczna_2": continue          # ta sama czesc co listwa_boczna (drukuj 2 szt.)
         q = p if rot[n] is None else p.rotate((0,0,0), rot[n][0], rot[n][1])
         bb = q.val().BoundingBox(); q = q.translate((-bb.xmin, -bb.ymin, -bb.zmin))
         cq.exporters.export(q, os.path.join(OUT, "stl", n + ".stl"), tolerance=0.05, angularTolerance=0.1)
         bb = q.val().BoundingBox()
         print(n, p.val().isValid(), len(p.solids().vals()), "bed %.1f x %.1f x %.1f" % (bb.xlen, bb.ylen, bb.zlen))
     # probki do wydruku testowego (fragmenty przodu, lezace licem na stole)
-    for n, bb_ in (("probka_ekran", box(0, 100, -1, 30, 0, 70)),):
+    for n, bb_ in (("probka_ekran", box(0, 92, -1, 40, 0, 70)),):
         q = front.intersect(bb_).rotate((0,0,0), (1,0,0), 90)
         b = q.val().BoundingBox(); q = q.translate((-b.xmin, -b.ymin, -b.zmin))
         cq.exporters.export(q, os.path.join(OUT, "stl", n + ".stl"), tolerance=0.05, angularTolerance=0.1)
         b = q.val().BoundingBox(); print(n, "bed %.1f x %.1f x %.1f" % (b.xlen, b.ylen, b.zlen))
+    q = front.intersect(box(IR_X - 12, IR_X + 12, -1, 20, 0, 24)).rotate((0,0,0), (1,0,0), 90)
+    b = q.val().BoundingBox(); q = q.translate((-b.xmin, -b.ymin, -b.zmin))
+    cq.exporters.export(q, os.path.join(OUT, "stl", "probka_ir.stl"), tolerance=0.05, angularTolerance=0.1)
+    b = q.val().BoundingBox(); print("probka_ir", "bed %.1f x %.1f x %.1f" % (b.xlen, b.ylen, b.zlen))
     q = back.intersect(box(DAC_CX - 25, DAC_CX + 25, D - 10, D + 1, Z0, Z0 + 30)).rotate((0,0,0), (1,0,0), -90)
     b = q.val().BoundingBox(); q = q.translate((-b.xmin, -b.ymin, -b.zmin))
     cq.exporters.export(q, os.path.join(OUT, "stl", "probka_tyl_rca.stl"), tolerance=0.05, angularTolerance=0.1)
@@ -277,15 +324,21 @@ if __name__ == "__main__":
 # ---------- PROBKA DO SHAPR3D: przod + atrapy elektroniki (tylko do ogladania, nie do druku)
 def dummies():
     d = {}
-    # ekran 2.8": plytka + szklo z dotykiem (szklo 69.2 x 50 zalozone, obraz 57.6 x 43.2)
-    for j, c in enumerate(SCREENS):
-        x0 = c - HOLE_DX/2 - HOLE_EDGE
-        pcb = box(x0, x0 + PCB_L, POST_Y1, POST_Y1 + 1.6, SCR_CZ - PCB_H/2, SCR_CZ + PCB_H/2)
-        for hx, hz in SCR_HOLES:
-            pcb = pcb.cut(cq.Workplane("XZ", origin=(0, POST_Y1 + 2, 0)).center(hx, hz).circle(1.6).extrude(3))
-        d["atrapa_plytka_2_8_%d" % (j+1)] = pcb
-        d["atrapa_szklo_2_8_%d" % (j+1)] = box(c - GLASS_L/2, c + GLASS_L/2, Y1 + GAP, POST_Y1, SCR_CZ - 25, SCR_CZ + 25)
-        d["atrapa_piny_2_8_%d" % (j+1)] = box(x0 + PCB_L - 4.0, x0 + PCB_L - 1.5, POST_Y1 + 1.6, POST_Y1 + 12, SCR_CZ - 18, SCR_CZ + 18)
+    # ekran IPS: plytka, szklo, zlacza 2x20 z tylu (do 9 mm), dystanse do listew, odbiornik IR
+    for j, bx in enumerate(BOARD_X0):
+        k = j + 1
+        d["atrapa_plytka_%d" % k] = box(bx, bx + PCB_L, PCB_Y0, PCB_Y0 + 1.6, BZ0, BZ0 + PCB_H)
+        d["atrapa_szklo_%d" % k] = box(bx + GLASS_U[0], bx + GLASS_U[1], Y1 + GAP, PCB_Y0, BZ0 + GLASS_V[0], BZ0 + GLASS_V[1])
+        for u in (PCB_L - 12.2, PCB_L - 30.0):     # zlacza zenskie 2.5 mm szer., pelna wysokosc
+            d["atrapa_zlacze_%d_%d" % (k, int(u))] = box(bx + u, bx + u + 2.5, PCB_Y0 + 1.6, PCB_Y0 + 1.6 + 9.0, BZ0 + 0.8, BZ0 + 52.1)
+        d["atrapa_sd_%d" % k] = box(bx + PCB_L - 58.7, bx + PCB_L - 44.3, PCB_Y0 + 1.6, PCB_Y0 + 1.6 + 2.0, BZ0 + 35.8, BZ0 + 49.6)
+        for u in HOLES_U:
+            for v in HOLES_V:
+                d["atrapa_dystans_%d_%d_%d" % (k, int(u), int(v))] = (cq.Workplane("XZ", origin=(0, STRIP_Y0 - 0.02, 0))
+                    .center(bx + u, BZ0 + v).polygon(6, 5.8).extrude(STANDOFF - 0.04))
+    d["atrapa_ir_plytka"] = box(IR_X - IR_PCB_W/2, IR_X + IR_PCB_W/2, Y1 + 0.05, Y1 + IR_PCB_L, IR_PCB_Z1 - IR_PCB_T + 0.02, IR_PCB_Z1)
+    d["atrapa_ir_glowka"] = box(IR_X - 3.55, IR_X + 3.55, Y1 + 2.4, Y1 + 9.5, IR_PCB_Z1 + 0.02, IR_PCB_Z1 + 5.6)
+    d["atrapa_ir_piny"] = box(IR_X - 3.5, IR_X + 3.5, Y1 + IR_PCB_L, Y1 + IR_PCB_L + 6, IR_PCB_Z1 - 1, IR_PCB_Z1)
     # niebieskie diody 3 mm w oprawce, enkodery EC11 (12 x 12 x 6.5)
     for i, (ex, ez) in enumerate(ENC):
         for k, (lx, lz) in enumerate(led_pos(ex, ez)):
@@ -295,7 +348,7 @@ def dummies():
     return d
 if __name__ == "__main__":
     dm = dummies()
-    a2 = cq.Assembly(name="probka_przod_v0.5")
+    a2 = cq.Assembly(name="probka_przod_0.2")
     a2.add(front, name="przod", color=cq.Color("gray20"))
     a2.add(parts["dyfuzor"], name="dyfuzor", color=cq.Color(0.95, 0.95, 0.95, 0.6))
     colsd = {"atrapa_plytka_2_8_1": "firebrick", "atrapa_plytka_2_8_2": "firebrick", "atrapa_szklo_2_8_1": "steelblue",
@@ -303,8 +356,8 @@ if __name__ == "__main__":
              "atrapa_ec11_1": "gold", "atrapa_ec11_2": "gold"}
     for n, p in dm.items():
         a2.add(p, name=n, color=cq.Color(colsd.get(n, "blue")))
-    a2.save(os.path.join(OUT, "probka_przod_v0.5.step"))
-    every = {"przod": front, "dyf": parts["dyfuzor"], **dm}
+    a2.save(os.path.join(OUT, "probka_przod_0.2.step"))
+    every = {"przod": front, "dyf": parts["dyfuzor"], "listwa_l": strip_l, "listwa_r": strip_r, "listwa_m": strip_m, **dm}
     ks = list(every)
     for i in range(len(ks)):
         for j in range(i+1, len(ks)):
