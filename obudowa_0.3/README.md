@@ -1,9 +1,11 @@
 # Obudowa Sparrow 0.3 (2026-12-23)
 
-Obudowa 0.1 z **nowym przodem pod ekrany IPS Waveshare Pico-ResTouch-LCD-2.8**. Boki, spód, tył, pokrywa, dyfuzor i gałka bez zmian (te same co w 0.1, nie trzeba ich drukować ponownie).
+Obudowa 0.2 (pokrywa bez widocznych śrub, przykręcana od spodu w słupki) z **nowym przodem pod ekrany IPS Waveshare Pico-ResTouch-LCD-2.8** i uchwytem na odbiornik IR. Boki, spód, tył, pokrywa, dyfuzor i gałka jak w 0.2.
+
+Ten sam przód jest w starej linii jako obudowa_v0.8 (wsuwana pokrywa). Tutaj jest niższy o 4 mm, bo pokrywa leży na wierzchu. Wszystko poniżej dotyczy obu wersji.
 
 ## Do druku
-- `stl/przod.stl`: nowy przód.
+- `stl/przod.stl`: nowy przód (do całej obudowy 0.3 drukujesz też pokrywę, spód, boki i tył z tego folderu).
 - `stl/listwa_boczna.stl`: **2 sztuki** (lewa przy ekranie 1, ta sama obrócona jako prawa przy ekranie 2).
 - `stl/listwa_srodkowa.stl`: 1 sztuka (między ekranami).
 - `stl/probka_ekran.stl`: lewa część przodu z jednym ekranem i słupkami do szybkiej próby.

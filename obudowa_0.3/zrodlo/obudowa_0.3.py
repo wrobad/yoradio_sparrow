@@ -1,8 +1,7 @@
-# Obudowa Sparrow 0.3 (2026-12-23) = obudowa 0.1 z NOWYM PRZODEM pod ekrany IPS Waveshare Pico-ResTouch-LCD-2.8 (19804) + otwor na odbiornik IR.
-# Reszta czesci (boki, spod, tyl, pokrywa, dyfuzor, galka) jak w 0.1. 225 x 160 x 70.
-# Mocowanie ekranow jak sprawdzone w v0.3 (slupki 76.1 x 44.4, okno 2 mm w lewo wzgledem szkla).
+# Obudowa Sparrow 0.3 (2026-12-23) = obudowa 0.2 (pokrywa bez widocznych wkretow, przykrecana od spodu w slupki)
+# + NOWY PRZOD pod ekrany IPS Waveshare Pico-ResTouch-LCD-2.8 (19804) + odbiornik IR HX1838. 225 x 160 x 70.
 # Wszystkie czesci drukowane na plasko, licem zewnetrznym do stolu, bez podpor.
-# Spod przykrecany od dolu do bokow, przodu i tylu; pokrywa wsuwana od tylu w rowki bokow.
+# Spod przykrecany od dolu do bokow, przodu i tylu; pokrywa przykrecana od dolu przez spod w jej slupki.
 import cadquery as cq, math, os, sys
 OUT = sys.argv[1]; os.makedirs(os.path.join(OUT, "stl"), exist_ok=True)
 W, D, H, T = 225.0, 160.0, 70.0, 4.0     # v0.5: Adam 16.12 - szerokosc 225, wolne miejsce za galka (galka zostaje x 189)
@@ -30,21 +29,20 @@ Z0 = T                     # gorna powierzchnia spodu - na niej stoja boki, przo
 Y0, Y1 = REC, REC + T      # przod: lico zewn. i wewn.
 XI = T + C                 # krawedz plyty miedzy bokami
 TIP = T - GD + C           # koniec piora
-# pokrywa: wpuszczona 2 mm ponizej gornej krawedzi bokow
-LZ1 = H - REC              # 68
-LZ0 = LZ1 - T              # 64
+# obudowa 0.2+: pokrywa = pelna plyta W x D na wierzchu (jak spod), boki/przod/tyl koncza sie pod nia
+LZ1 = H                    # 70
+LZ0 = H - T                # 66 - gorna krawedz bokow, spod pokrywy
 # ---------- BOK (lewy; prawy = lustro)
-side = box(0, T, 0, D, Z0, H)
-g = box(T - GD, T + 1, Y0 - C, Y0 + TG + C, Z0 - 1, H + 1)          # rowek na przod
+side = box(0, T, 0, D, Z0, LZ0)
+g = box(T - GD, T + 1, Y0 - C, Y0 + TG + C, Z0 - 1, LZ0 + 1)          # rowek na przod
 side = side.cut(g).cut(mirror_y(g))
-side = side.cut(box(T - GD, T + 1, Y1 + C - 0.2, D + 1, LZ1 - TG - C, LZ1 + C))   # rowek pokrywy, otwarty z tylu
 SIDE_SCREW_Y = (30, 80, 130)
 for y in SIDE_SCREW_Y:
     blk = box(T - 0.01, T + 8, y - 5, y + 5, Z0, Z0 + 10)
     side = side.union(blk).cut(teardrop_z(T + 4, y, Z0 - 1, Z0 + 8, SCREW_D, (1, 0)))
 side_r = mirror_x(side)
 # ---------- PRZOD
-PZ0, PZ1 = Z0 + C, H - C
+PZ0, PZ1 = Z0 + C, LZ0 - C
 front = box(XI, W - XI, Y0, Y1, PZ0, PZ1).union(box(TIP, W - TIP, Y0, Y0 + TG, PZ0, PZ1))
 PANEL_SCREW_X = (25.0, 193.0)  # v0.5: lewy = niski bloczek pod ekranem 1 (plytka od z=10), prawy pod galka
 PANEL_BLK_H = {25.0: 5.0, 193.0: 10.0, 210.0: 10.0}
@@ -204,14 +202,31 @@ for x in PANEL_SCREW_X:
     bottom = bottom.cut(csk(x, Y1 + 4))
 for x in BACK_SCREW_X:
     bottom = bottom.cut(csk(x, D - Y1 - 4))
+# obudowa 0.2: slupki pokrywy przy bokach (omijaja bloczki bokow y 30/80/130, ESP od x 29, DAC do x 199.5)
+COL_Y = (55.0, 105.0)
+COL_A = 10.0
+COL_X = (XI, W - XI - COL_A)
+COL_HOLE_DEPTH = 15.0
+COLS = [(x0 + COL_A/2, y) for x0 in COL_X for y in COL_Y]
+for x, y in COLS:
+    bottom = bottom.cut(csk(x, y))
 for x in (25, W - 25):                                  # wglebienia na gumowe nozki 10 mm
     for y in (20, D - 20):
         bottom = bottom.cut(cq.Workplane("XY").center(x, y).circle(5.2).extrude(1.0))
 VENT_X0, VENT_P = 102.5, 8.5                            # v0.7: wentylacja miedzy ESP (do x 100) a DAC (od x 150.5)
 for i in range(6):                                      # wentylacja
     bottom = bottom.cut(box(VENT_X0 + i*VENT_P, VENT_X0 + 4 + i*VENT_P, 40, 140, -1, T + 1).edges("|Z").fillet(1.9))
-# ---------- POKRYWA (wsuwana od tylu, gdy tyl jest wyjety)
-lid = box(XI, W - XI, Y1 + C, D - Y1 - C, LZ0, LZ1).union(box(TIP, W - TIP, Y1 + C, D - Y1 - C, LZ1 - TG, LZ1))
+# ---------- POKRYWA (0.2): pelna plyta jak spod, od spodu kolnierz miedzy sciankami i 4 slupki do dna,
+# przykrecana od dolu 4 wkretami przez spod. Na wierzchu zadnych otworow.
+LIP_W, LIP_H = 1.6, 3.0
+lid = box(0, W, 0, D, LZ0, LZ1)
+lx0, lx1, ly0, ly1 = XI, W - XI, Y1 + C, D - Y1 - C
+lip = box(lx0, lx1, ly0, ly1, LZ0 - LIP_H, LZ0 + 0.01).cut(box(lx0 + LIP_W, lx1 - LIP_W, ly0 + LIP_W, ly1 - LIP_W, LZ0 - LIP_H - 1, LZ0 + 1))
+lid = lid.union(lip)
+for x, y in COLS:
+    col = box(x - COL_A/2, x + COL_A/2, y - COL_A/2, y + COL_A/2, Z0 + C, LZ0 + 0.01).edges("|Z").fillet(1.0)
+    col = col.cut(cq.Workplane("XY").workplane(offset=Z0 + C - 1).center(x, y).circle(SCREW_D/2).extrude(COL_HOLE_DEPTH + 1))
+    lid = lid.union(col)
 # ---------- DYFUZORY
 # Dyfuzor = oprawka na zwykle niebieskie diody 3 mm (stale podswietlenie, bez WS2812).
 # Diody wkladane od tylu w slepe otwory, swieca przez 0.5 mm mlecznego PETG w warge w szczelinie.
@@ -221,7 +236,7 @@ def led_pos(ex, ez):
     return [(ex + LED_R*math.cos(math.radians(a)), ez + LED_R*math.sin(math.radians(a))) for a in LED_ANG]
 def diffuser(ex, ez):
     fl = cq.Workplane("XZ", origin=(0, Y1 + 3.0, 0)).center(ex, ez).circle(19).circle(11).extrude(3.0)
-    fl = fl.cut(box(-1e3, 1e3, -1e3, 1e3, LZ0 - 0.5, 1e3)).cut(box(-1e3, 1e3, -1e3, 1e3, -1e3, PZ0 + 0.3))
+    fl = fl.cut(box(-1e3, 1e3, -1e3, 1e3, 63.5, 1e3))     # jak w 0.1.cut(box(-1e3, 1e3, -1e3, 1e3, -1e3, PZ0 + 0.3))
     fl = fl.cut(box(-1e3, 178.2, -1e3, 1e3, -1e3, 1e3))   # nie wchodzi pod plytke ekranu 2
     lip = cq.Workplane("XZ", origin=(0, Y1, 0)).center(ex, ez).circle(15.8).circle(14.2).extrude(Y1 - (Y0 + 2.0))
     d = fl.union(lip)
