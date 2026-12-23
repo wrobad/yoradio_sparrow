@@ -165,7 +165,7 @@ inline void ustOpis(int kat, int i, Pozycja& p) {
       switch (i) {
         case 0: p.et = "Karta SD";
                 if (kartaOk) { rozmiarTekst(SD.totalBytes(), b, sizeof(b)); snprintf(p.w, sizeof(p.w), "OK  %s", b); p.kol = kol::wifiOn; }
-                else { strcpy(p.w, "brak karty"); p.kol = kol::widmoCzer; } break;
+                else { strcpy(p.w, kartaDiag == 2 ? "zly format" : "nie odpowiada"); p.kol = kol::widmoCzer; } break;
         case 1: p.et = "Wolne miejsce";
                 if (kartaOk) rozmiarTekst(kartaWolne(), p.w, sizeof(p.w)); else strcpy(p.w, "-");
                 p.kol = kol::tekst; break;

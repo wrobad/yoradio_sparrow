@@ -21,9 +21,39 @@
 bool kartaOk = false;
 
 // ---------- Karta ----------
+// Diagnoza karty: 0 = OK, 1 = karta nie odpowiada (przewód / karta / zworki), 2 = odpowiada, ale brak FAT32
+uint8_t kartaDiag = 1;
+
+// Ręczne CMD0 przez SPI 400 kHz: czy karta w ogóle odpowiada (0x01 = tak)
+inline uint8_t kartaPing() {
+  pinMode(SD_CS, OUTPUT);
+  digitalWrite(SD_CS, HIGH);
+  SPI.beginTransaction(SPISettings(400000, MSBFIRST, SPI_MODE0));
+  for (int i = 0; i < 10; i++) SPI.transfer(0xFF);     // 80 taktów przy CS wysoko
+  digitalWrite(SD_CS, LOW);
+  const uint8_t cmd0[6] = {0x40, 0, 0, 0, 0, 0x95};
+  for (uint8_t b : cmd0) SPI.transfer(b);
+  uint8_t r = 0xFF;
+  for (int i = 0; i < 10 && r == 0xFF; i++) r = SPI.transfer(0xFF);
+  digitalWrite(SD_CS, HIGH);
+  SPI.transfer(0xFF);
+  SPI.endTransaction();
+  return r;
+}
+
 inline bool kartaStart() {
   if (SD_CS < 0) return false;
   if (kartaOk) SD.end();
+  // czy przewód SD_CS dochodzi: na płytce ekranu linia ma zwykle podciągnięcie do 3,3 V
+  pinMode(SD_CS, INPUT_PULLDOWN);
+  delay(2);
+  int poziom = digitalRead(SD_CS);
+  pinMode(SD_CS, OUTPUT);
+  digitalWrite(SD_CS, HIGH);
+  uint8_t odp = kartaPing();
+  Serial.printf("Karta SD diag: GPIO%d z pull-down = %s, CMD0 = 0x%02X (%s)\n", SD_CS,
+                poziom ? "HIGH (przewod chyba jest)" : "LOW (brak podciagniecia - przewod?)",
+                odp, odp == 0x01 ? "karta odpowiada" : odp == 0xFF ? "cisza" : "dziwna odpowiedz");
   // SPI (szyna lewego ekranu) jest już uruchomione przez LovyanGFX z pinami ekranu
   kartaOk = SD.begin(SD_CS, SPI, 20000000, "/sd", 5);
   if (!kartaOk) {                         // druga próba wolniej (dłuższe przewody / słabsza karta)
@@ -37,6 +67,7 @@ inline bool kartaStart() {
   } else {
     Serial.println("Karta SD: nie odpowiada (przewod SD_CS->47? karta wlozona? format FAT32?)");
   }
+  kartaDiag = kartaOk ? 0 : (odp == 0x01 ? 2 : 1);
   if (kartaOk && !SD.exists(KATALOG_NAGRAN)) SD.mkdir(KATALOG_NAGRAN);
   Serial.printf("Karta SD: %s", kartaOk ? "OK" : "brak / blad\n");
   if (kartaOk) Serial.printf(", %llu MB\n", SD.totalBytes() / (1024 * 1024));
