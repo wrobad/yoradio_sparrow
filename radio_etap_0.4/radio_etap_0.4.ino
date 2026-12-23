@@ -856,6 +856,11 @@ void setup() {
   // Obraz i dotyk każdego ekranu siedzą na jednej szynie SPI: wszystkie CS wyłączone przed startem
   for (int pin : {PIN_TFT_CS, PIN_T_CS, P2_CS, P2_T_CS, SD_CS}) { if (pin >= 0) { pinMode(pin, OUTPUT); digitalWrite(pin, HIGH); } }
 
+  // Karta SD startuje PIERWSZA, zanim ekran wyśle cokolwiek po wspólnych liniach:
+  // świeżo zasilona karta jest w trybie SD i ruch ekranu na CLK/MOSI mógłby ją rozregulować.
+  SPI.begin(PIN_SCK, PIN_MISO, PIN_MOSI);
+  kartaStart();                                      // karta SD (nagrania)
+
   tft.init();
   tft.setRotation(ROTACJA_EKRANU1);
   tft2.init();
@@ -869,7 +874,7 @@ void setup() {
   bool k2 = kalibruj(tft2, KALIBRACJA2, 2);
   if (k1 || k2) zapiszKalibracje();                  // pierwsza kalibracja zostaje w pamięci
 
-  kartaStart();                                      // karta SD (nagrania)
+  if (!kartaOk) kartaStart();                        // druga próba już przy działających ekranach
   nagraniaWczytaj();
 
   // Ekran startowy na obu ekranach podczas łączenia z Wi-Fi (min. 2,5 s)
