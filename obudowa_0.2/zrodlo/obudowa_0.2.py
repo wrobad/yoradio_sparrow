@@ -92,7 +92,15 @@ if IR_ON:
 ir_blk = box(IR_X - 9, IR_X + 9, Y1 - 0.01, Y1 + 8, PZ0, IR_PCB_Z1 - IR_PCB_T)
 for hx, hy in IR_HOLES:
     ir_blk = ir_blk.cut(cq.Workplane("XY").workplane(offset=IR_PCB_Z1 - IR_PCB_T - 5).center(hx, hy).circle(0.9).extrude(6))
-if IR_ON: front = front.union(ir_blk)                         # wkrety M2 (otwory Ø1.8, gl. 5 mm)
+if IR_ON: front = front.union(ir_blk)
+# Dioda sygnalizacyjna 3 mm (Adam 23.12, "wersja 2": sterowana przez radio z wolnego pinu), w miejscu dawnego IR.
+# Wciskana od srodka: otwor Ø3.1 (wcisk), tulejka Ø7 x 1 mm od srodka; kolnierz diody Ø3.8 opiera sie o tulejke,
+# czubek (ok. 5.3 mm nad kolnierzem) wystaje ~0.3 mm przed lico.
+LED_ON = True
+SLED_X, SLED_Z, SLED_D, SLED_SLEEVE = IR_X, IR_Z, 3.1, 1.0
+if LED_ON:
+    front = front.union(cq.Workplane("XZ", origin=(0, Y1 + SLED_SLEEVE, 0)).center(SLED_X, SLED_Z).circle(3.5).extrude(SLED_SLEEVE + 0.01))
+    front = front.cut(cq.Workplane("XZ", origin=(0, Y1 + SLED_SLEEVE + 1, 0)).center(SLED_X, SLED_Z).circle(SLED_D/2).extrude(T + SLED_SLEEVE + 2))                         # wkrety M2 (otwory Ø1.8, gl. 5 mm)
 ENC = [(193.0, 35.0)]                    # jedna galka halo
 for ex, ez in ENC:
     ring = cq.Workplane("XZ", origin=(0, Y1 + 1, 0)).center(ex, ez).circle(16.0).circle(14.0).extrude(T + 2)

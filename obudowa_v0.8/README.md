@@ -26,6 +26,7 @@ Szkło ekranu zasłania całą płytkę razem z otworami, więc słupków od prz
 
 ## Założenia do sprawdzenia
 - **Góra ekranu**: karta SD u góry (jak na rysunku Waveshare), złącza po PRAWEJ patrząc od przodu. Na wewnętrznej stronie przodu są napisy „SD” i „ZŁĄCZA →”.
+- **Dioda sygnalizacyjna 3 mm** pod gałką, z prawej (x 206, z 14), sterowana przez radio z wolnego pinu (Adam 23.12). Wciskasz ją od środka: otwór Ø3,1, kołnierz diody opiera się o tulejkę 1 mm, a czubek wychodzi ok. 0,3 mm przed lico. Opornik ok. 220 Ω.
 - **Odbiornik podczerwieni**: na razie bez otworu i uchwytu (Adam 23.12: pilot później, z szybką z plexi będzie inny przód). Gotowy uchwyt pod płytkę HX1838 jest w skrypcie, włącza się przez IR_ON = True.
 - Gwint dystansów przyjęty jako M2,5.
 
