@@ -1,4 +1,4 @@
-// RADIO SPARROW SYSTEM - etap 0.2
+// RADIO SPARROW SYSTEM - etap 0.2 (+ dioda stand-by na przodzie, GPIO46)
 // ESP32-S3-N8R2 + PCM5102 (I2S) + DWA ekrany ILI9341 2.8" z dotykiem + jedno pokrętło
 //
 // Lewy ekran (sterowanie) - 5 zakładek: Radio, Lista, Ulubione, Korektor, Ustawienia
@@ -330,6 +330,10 @@ void wylaczRadio() {
 
   opcjeZapiszJesliTrzeba(true);
   if (PIN_RGB >= 0) rgbLedWrite(PIN_RGB, 0, 0, 0);   // WS2812 pamięta kolor - gasimy ją jawnie
+  if (PIN_LED_STBY >= 0) {                           // dioda stand-by świeci przez cały głęboki sen
+    ledStbyUstaw(opc.ledStby);
+    gpio_hold_en((gpio_num_t)PIN_LED_STBY);
+  }
   tft.sleep();
   tft2.sleep();
   for (int pin : {PIN_TFT_BL, P2_BL}) {              // podświetlenie: stan niski utrzymany w czasie snu
@@ -612,6 +616,8 @@ void aktualizujDiode() {
   static uint32_t t0 = 0;
   if (millis() - t0 < 100) return;
   t0 = millis();
+  bool testDiody = tTestDiody && (int32_t)(tTestDiody - millis()) > 0;
+  ledStbyUstaw(testDiody ? (millis() / 400) % 2 : (opc.ledStby && (uspiony || !gra())));
   if (uspiony)                              diodaPokaz(D_USPIONE);
   else if (WiFi.status() != WL_CONNECTED)   diodaPokaz(D_BRAK_WIFI);
   else if (pauza)                           diodaPokaz(D_PAUZA);
@@ -766,8 +772,10 @@ void setup() {
   gpio_hold_dis((gpio_num_t)PIN_TFT_BL);
   gpio_hold_dis((gpio_num_t)P2_BL);
   gpio_deep_sleep_hold_dis();
+  ledStbyStart();
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) Serial.println("Obudzone pokretlem");
   opcjeWczytaj();                                     // opcje z menu Ustawienia
+  ledStbyUstaw(opc.ledStby);                         // przy starcie radio jeszcze nie gra
   {                                                  // ostatnia stacja i głośność, kalibracja z menu
     Preferences p;
     p.begin("sparrow", true);

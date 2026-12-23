@@ -23,6 +23,8 @@ struct Opcje {
   // Radio
   uint8_t stacjaStart = 0;      // 0 = ostatnia, 1 = pierwsza z listy
   bool    wylPokretlem = true;  // przytrzymanie pokrętła 3 s wyłącza radio
+  // Dioda stand-by na przodzie (dodane w 0.2b - nowe pola tylko na końcu!)
+  bool    ledStby     = true;   // świeci, gdy radio nie gra
 };
 
 Opcje    opc;
@@ -35,7 +37,8 @@ inline void opcjeWczytaj() {
   Preferences p;
   p.begin("sparrow", true);
   Opcje o;
-  if (p.getBytes("opcje", &o, sizeof(o)) == sizeof(o) && o.wersja == opc.wersja) opc = o;
+  size_t n = p.getBytesLength("opcje");             // starszy zapis (krótszy) też wczytujemy - nowe pola mają domyślne
+  if (n > 0 && n <= sizeof(o) && p.getBytes("opcje", &o, n) == n && o.wersja == opc.wersja) opc = o;
   p.end();
 }
 

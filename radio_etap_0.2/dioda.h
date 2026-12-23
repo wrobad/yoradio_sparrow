@@ -22,6 +22,20 @@ inline void diodaUstaw(uint8_t r, uint8_t g, uint8_t b) {
   rgbLedWrite(PIN_RGB, r, g, b);
 }
 
+// Dioda stand-by na przodzie (PIN_LED_STBY w piny.h)
+inline void ledStbyStart() {
+  if (PIN_LED_STBY < 0) return;
+  gpio_hold_dis((gpio_num_t)PIN_LED_STBY);           // po wybudzeniu z głębokiego snu
+  pinMode(PIN_LED_STBY, OUTPUT);
+}
+inline void ledStbyUstaw(bool wl) {
+  if (PIN_LED_STBY < 0) return;
+  static int8_t ost = -1;
+  if (ost == (int8_t)wl) return;
+  ost = wl;
+  digitalWrite(PIN_LED_STBY, wl ? HIGH : LOW);
+}
+
 enum StanDiody { D_GRA, D_SLABY_BUFOR, D_LACZENIE, D_BRAK_WIFI, D_BLAD_STACJI, D_PAUZA, D_WYCISZONE, D_USPIONE };
 
 inline void diodaPokaz(StanDiody s) {

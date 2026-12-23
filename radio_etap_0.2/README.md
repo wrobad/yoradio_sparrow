@@ -16,6 +16,9 @@ Sprzęt jak w etapie 0.1 (obudowa 0.1): dwa ekrany ILI9341 2,8″ z dotykiem i j
 - **Wi-Fi z ekranu**: lista znalezionych sieci (od najsilniejszej), hasło z klawiatury ekranowej
   albo pokrętłem (kursor po klawiszach). Udane połączenie zapisuje się w pamięci ESP.
   Bez sieci (lub gdy nie połączy się w 20 s) radio samo otwiera wybór sieci.
+- **Dioda stand-by na przodzie** (GPIO46, zwykła LED 3 mm z opornikiem 100 Ω do GND): świeci, gdy radio
+  nie gra (pauza, wyłącznik czasowy, wyłączone gałką – także w głębokim śnie), gaśnie, gdy gra.
+  Włącza się i wyłącza w Ustawienia > Dioda > „Dioda stand-by (przod)”.
 - `sekrety.h` jest teraz opcjonalny – sieć zapisana z menu ma pierwszeństwo.
 - Opcje zapisują się w pamięci ESP (Preferences, przestrzeń `sparrow`) 2 s po zmianie;
   kalibracja z menu też (`kal1`, `kal2`), nadpisuje pliki `kalibracja*.h`.
@@ -86,7 +89,9 @@ Nie trzeba żadnej dodatkowej biblioteki.
 | PCM5102: BCK / DIN / LCK | 12 / 13 / 14 |
 | Pokrętło: A / B / SW | 11 / 10 / 9 |
 | Dioda RGB na płytce (tryb i kolor w Ustawienia > Dioda) | 48 |
-| Wolne | 46, 47, 21 (19/20 = natywne USB) |
+| Dioda stand-by na przodzie (LED 3 mm przez opornik 100 Ω do GND) | 46 |
+| Zarezerwowane: pilot IR (pin RTC, budzenie) / karta SD (SD_CS) | 21 / 47 |
+| Wolne | 19/20 = natywne USB |
 
 MISO i T_IRQ obu ekranów niepodłączone. Oba ekrany zasilane z 5 V (VCC, zworka J1 rozwarta),
 logika 3,3 V. Oba ekrany mają `ROTACJA` 3. Dotyki obu ekranów to programowe SPI na osobnych

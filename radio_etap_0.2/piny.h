@@ -61,10 +61,17 @@
 #define ENC_SW         9     // KEY / SW
 
 // ---------- Dioda RGB na płytce (WS2812) - wskaźnik stanu radia ----------
-#define PIN_RGB       48     // dioda WS2812 na płytce, stale niebieska (DIODA_NIEBIESKA w dioda.h)
+#define PIN_RGB       48     // dioda WS2812 na płytce (tryb i kolor: Ustawienia > Dioda)
 
-// ---------- Wolne ----------
-// lewa listwa: 46
-// prawa listwa: 47, 21, 19, 20 (linie natywnego USB - wolno, jeśli wgrywasz przez gniazdo COM/UART)
+// ---------- Dioda stand-by na przodzie (zwykła LED 3 mm) ----------
+// GPIO46 -> opornik 100 Ω -> anoda (dłuższa nóżka) diody, katoda -> GND.
+// Świeci, gdy radio nie gra (pauza, uśpienie, wyłączone gałką), gaśnie, gdy gra.
+// (GPIO46 to pin startowy: dioda z opornikiem do GND trzyma go nisko, a tak ma być przy starcie)
+#define PIN_LED_STBY  46     // -1 = brak diody
+
+// ---------- Wolne / zarezerwowane ----------
+// 21 - na odbiornik pilota IR (pin RTC: może budzić radio z głębokiego snu)
+// 47 - na kartę SD (SD_CS)
+// 19, 20 - linie natywnego USB (wolno, jeśli wgrywasz przez gniazdo COM/UART)
 //
 // Nie używać: 0, 45 (piny startowe), 43, 44 (TX/RX - programowanie), 26-32 (pamięć Flash/PSRAM)

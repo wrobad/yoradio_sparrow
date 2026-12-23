@@ -32,7 +32,7 @@ const int US_RX = 2, US_RW = 216;                 // wiersz pozycji w panelu
 
 enum { K_DZWIEK, K_EKRAN, K_DIODA, K_RADIO, K_SIEC, K_SYSTEM, LICZBA_KATEGORII };
 const char* KATEGORIE[LICZBA_KATEGORII] = {"Dzwiek", "Ekran", "Dioda", "Radio", "Siec", "System"};
-const int POZYCJI[LICZBA_KATEGORII] = {5, 6, 5, 6, 6, 6};
+const int POZYCJI[LICZBA_KATEGORII] = {5, 6, 6, 6, 6, 6};
 
 enum TypPozycji { P_INFO, P_WART, P_PM, P_TOG, P_IDZ, P_KOLOR };
 struct Pozycja {
@@ -135,7 +135,8 @@ inline void ustOpis(int kat, int i, Pozycja& p) {
                 p.et = "Kolor"; p.typ = P_KOLOR; strlcpy(p.w, k.nazwa, sizeof(p.w)); p.probka = kolor565(k.r, k.g, k.b); break; }
         case 2: p.et = "Jasnosc"; p.typ = P_PM; snprintf(p.w, sizeof(p.w), "%d %%", opc.diodaProc); break;
         case 3: p.et = "Gasnie z wygaszaczem"; p.typ = P_TOG; p.wl = opc.diodaWygasz; break;
-        case 4: p.et = "Test diody"; p.typ = P_IDZ; break;
+        case 4: p.et = "Dioda stand-by (przod)"; p.typ = P_TOG; p.wl = opc.ledStby; break;
+        case 5: p.et = "Test diody"; p.typ = P_IDZ; break;
       }
       break;
     case K_RADIO:
@@ -231,7 +232,8 @@ inline void ustZmien(int kat, int i, int kier) {
         case 1: opc.diodaKolor = ((opc.diodaKolor + (kier ? kier : 1)) % LICZBA_KOLOROW + LICZBA_KOLOROW) % LICZBA_KOLOROW; break;
         case 2: if (!kier) return; opc.diodaProc = constrain(opc.diodaProc + kier * 10, 10, 100); break;
         case 3: opc.diodaWygasz = !opc.diodaWygasz; break;
-        case 4: tTestDiody = millis() + 3000; zmiana = false; break;
+        case 4: opc.ledStby = !opc.ledStby; break;
+        case 5: tTestDiody = millis() + 3000; zmiana = false; break;
         default: zmiana = false;
       }
       break;
