@@ -231,7 +231,7 @@ def led_pos(ex, ez):
 def diffuser(ex, ez):
     fl = cq.Workplane("XZ", origin=(0, Y1 + 3.0, 0)).center(ex, ez).circle(19).circle(11).extrude(3.0)
     fl = fl.cut(box(-1e3, 1e3, -1e3, 1e3, LZ0 - 0.5, 1e3)).cut(box(-1e3, 1e3, -1e3, 1e3, -1e3, PZ0 + 0.3))
-    fl = fl.cut(box(-1e3, 178.2, -1e3, 1e3, -1e3, 1e3))   # nie wchodzi pod plytke ekranu 2
+    # okragly (Adam 23.12): nowe ekrany koncza sie na x 161.6, prawy slupek do x 170.1
     lip = cq.Workplane("XZ", origin=(0, Y1, 0)).center(ex, ez).circle(15.8).circle(14.2).extrude(Y1 - (Y0 + 2.0))
     d = fl.union(lip)
     for lx, lz in led_pos(ex, ez):
