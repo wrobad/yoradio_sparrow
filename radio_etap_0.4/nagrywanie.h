@@ -26,6 +26,17 @@ inline bool kartaStart() {
   if (kartaOk) SD.end();
   // SPI (szyna lewego ekranu) jest już uruchomione przez LovyanGFX z pinami ekranu
   kartaOk = SD.begin(SD_CS, SPI, 20000000, "/sd", 5);
+  if (!kartaOk) {                         // druga próba wolniej (dłuższe przewody / słabsza karta)
+    SD.end();
+    delay(50);
+    kartaOk = SD.begin(SD_CS, SPI, 4000000, "/sd", 5);
+  }
+  if (kartaOk) {
+    uint8_t t = SD.cardType();
+    Serial.printf("Karta SD typ: %s\n", t == CARD_SDHC ? "SDHC/SDXC" : t == CARD_SD ? "SD" : t == CARD_MMC ? "MMC" : "nieznany");
+  } else {
+    Serial.println("Karta SD: nie odpowiada (przewod SD_CS->47? karta wlozona? format FAT32?)");
+  }
   if (kartaOk && !SD.exists(KATALOG_NAGRAN)) SD.mkdir(KATALOG_NAGRAN);
   Serial.printf("Karta SD: %s", kartaOk ? "OK" : "brak / blad\n");
   if (kartaOk) Serial.printf(", %llu MB\n", SD.totalBytes() / (1024 * 1024));
