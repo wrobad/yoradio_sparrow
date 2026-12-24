@@ -284,44 +284,44 @@ def esp_holder():
     t = (cq.Workplane("XY").workplane(offset=Z0 + DAC_PLATE - 0.01).center(ESP_CX, ESP_Y1 - 4.5)
          .text("USB", 3.5, 0.6, fontPath=FONT, halign="center", valign="center"))
     return b.union(t)
-# ---------- UCHWYT NA 2 ZLACZKI WAGO 221-415 (Adam 23.12: jedna na +5 V, jedna na GND); osobna czesc, przyklejana do spodu.
-# WAGO 221-415: 30 x 18.8 x 8.6 (karta katalogowa). Leza dzwigniami do gory, dluzszym bokiem wzdluz y, otworami na
-# przewody w strone srodka (-x). Miejsce: przed DAC-iem, x 158-181, y 37.5-102.7 (wolne: za prawym ekranem, przed DAC).
+# ---------- UCHWYTY NA ZLACZKI WAGO 221-415 (Adam 24.12: jedna na +5 V, jedna na GND), po jednej z kazdej strony
+# gniazda zasilania USB-C, przyklejane od srodka do TYLNEJ scianki. Jedna czesc drukowana 2 razy (symetryczna).
+# WAGO 221-415: 30 x 18.8 x 8.6 (karta katalogowa). Spodem do scianki, pionowo (30 mm w gore), dzwigniami do srodka
+# obudowy, otworami na przewody NA ZEWNATRZ (od gniazda); od strony gniazda sa wkrety gniazda (x 104.5 i 120.5).
 WAGO_L, WAGO_D, WAGO_H = 30.0, 18.8, 8.6
-WG_C, WG_T, WG_BASE, WG_WALL_H = 0.3, 1.6, 1.6, 6.0
-WG_X0, WG_Y0 = 158.0, 37.5
-def wago_holder():
-    ix = WAGO_D + 2*WG_C; iy = WAGO_L + 2*WG_C
-    ox1 = WG_X0 + ix + WG_T                         # od strony -x otwarte (przewody)
-    oy1 = WG_Y0 + 2*iy + 3*WG_T
-    b = box(WG_X0, ox1, WG_Y0, oy1, Z0, Z0 + WG_BASE + WG_WALL_H)
-    for k in range(2):
-        y0 = WG_Y0 + WG_T + k*(iy + WG_T)
-        b = b.cut(box(WG_X0 - 1, WG_X0 + ix, y0, y0 + iy, Z0 + WG_BASE, Z0 + 50))
-        b = b.cut(box(WG_X0 + 4, WG_X0 + ix - 4, y0 + 5, y0 + iy - 5, Z0 - 1, Z0 + 5).edges("|Z").fillet(2))   # okienko w dnie
-    for k, t in enumerate(("+5V", "GND")):
-        y0 = WG_Y0 + WG_T + k*(iy + WG_T)
-        b = b.union(cq.Workplane("YZ", origin=(ox1 - 0.01, 0, 0)).center(y0 + iy/2, Z0 + WG_BASE + WG_WALL_H/2)
-                    .text(t, 3.2, 0.5, fontPath=FONT, halign="center", valign="center"))
+WG_C, WG_T, WG_WALL_H = 0.25, 1.6, 6.0
+WG_Z0 = 6.0
+WG_Y1 = D - Y1                                      # wewnetrzna strona tylu
+WG_IX, WG_IZ = WAGO_D + WG_C, WAGO_L + 2*WG_C
+WG_OW = WG_IX + WG_T                                 # szerokosc (otwarte od strony przewodow)
+WG_XS = (PWR_X - 11.0 - WG_OW, PWR_X + 11.0)          # lewy (+5 V) x 79.6-101.5, prawy (GND) x 123.5-145.4
+def wago_holder(x0, open_left):
+    oz1 = WG_Z0 + 2*WG_T + WG_IZ
+    b = box(x0, x0 + WG_OW, WG_Y1 - WG_T - WG_WALL_H, WG_Y1, WG_Z0, oz1)
+    cx0 = x0 - 1 if open_left else x0 + WG_T
+    b = b.cut(box(cx0, cx0 + WG_IX + 1, WG_Y1 - WG_T - WG_WALL_H - 1, WG_Y1 - WG_T, WG_Z0 + WG_T, oz1 - WG_T))
+    wx0 = x0 + (0 if open_left else WG_T)
+    b = b.cut(box(wx0 + 4, wx0 + WG_IX - 4, WG_Y1 - WG_T - 1, WG_Y1 + 1, WG_Z0 + WG_T + 5, oz1 - WG_T - 5).edges("|Y").fillet(2))
     return b
-wago = wago_holder()
+wago = wago_holder(WG_XS[0], True)
+wago_2 = wago_holder(WG_XS[1], False)
 parts = {"bok_lewy": side, "bok_prawy": side_r, "spod": bottom, "przod": front, "tyl": back,
-         "pokrywa": lid, "dyfuzor": diffuser(*ENC[0]), "listwa_boczna": strip_l, "listwa_boczna_2": strip_r, "listwa_srodkowa": strip_m, "uchwyt_wago": wago}
+         "pokrywa": lid, "dyfuzor": diffuser(*ENC[0]), "listwa_boczna": strip_l, "listwa_boczna_2": strip_r, "listwa_srodkowa": strip_m, "uchwyt_wago": wago, "uchwyt_wago_2": wago_2}
 bottom = bottom.union(dac_holder()).union(esp_holder())   # v0.7: podstawki wbudowane w spod
 parts["spod"] = bottom
 if __name__ == "__main__":
     cols = {"bok_lewy": "burlywood", "bok_prawy": "burlywood", "spod": "gray40", "przod": "gray20",
             "tyl": "gray30", "pokrywa": "gray25", "dyfuzor": "white", "podstawka_dac": "orange", "podstawka_esp": "orange",
-            "listwa_boczna": "orange", "listwa_boczna_2": "orange", "listwa_srodkowa": "orange", "uchwyt_wago": "orange"}
+            "listwa_boczna": "orange", "listwa_boczna_2": "orange", "listwa_srodkowa": "orange", "uchwyt_wago": "orange", "uchwyt_wago_2": "orange"}
     asm = cq.Assembly(name="obudowa_0.2")
     for n, p in parts.items():
         asm.add(p, name=n, color=cq.Color(cols[n]))
     asm.save(os.path.join(OUT, "obudowa_0.2.step"))
     rot = {"bok_lewy": ((0,1,0), -90), "bok_prawy": ((0,1,0), 90), "spod": None, "przod": ((1,0,0), 90),
            "tyl": ((1,0,0), -90), "pokrywa": ((1,0,0), 180), "listwa_paska": ((1,0,0), 90), "dyfuzor": ((1,0,0), -90), "podstawka_dac": None, "podstawka_esp": None,
-           "listwa_boczna": ((1,0,0), 90), "listwa_boczna_2": ((1,0,0), 90), "listwa_srodkowa": ((1,0,0), 90), "uchwyt_wago": None}
+           "listwa_boczna": ((1,0,0), 90), "listwa_boczna_2": ((1,0,0), 90), "listwa_srodkowa": ((1,0,0), 90), "uchwyt_wago": ((1,0,0), 90), "uchwyt_wago_2": ((1,0,0), 90)}
     for n, p in parts.items():
-        if n == "listwa_boczna_2": continue          # ta sama czesc co listwa_boczna (drukuj 2 szt.)
+        if n in ("listwa_boczna_2", "uchwyt_wago_2"): continue          # ta sama czesc co listwa_boczna (drukuj 2 szt.)
         q = p if rot[n] is None else p.rotate((0,0,0), rot[n][0], rot[n][1])
         bb = q.val().BoundingBox(); q = q.translate((-bb.xmin, -bb.ymin, -bb.zmin))
         cq.exporters.export(q, os.path.join(OUT, "stl", n + ".stl"), tolerance=0.05, angularTolerance=0.1)

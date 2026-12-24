@@ -8,7 +8,7 @@ Ten sam przód jest w starej linii jako obudowa_v0.8 (wsuwana pokrywa). Tutaj je
 - `stl/przod.stl`: nowy przód (do całej obudowy 0.2 drukujesz też pokrywę, spód, boki i tył z tego folderu).
 - `stl/listwa_boczna.stl`: **2 sztuki** (lewa przy ekranie 1, ta sama obrócona jako prawa przy ekranie 2).
 - `stl/listwa_srodkowa.stl`: 1 sztuka (między ekranami).
-- `stl/uchwyt_wago.stl`: uchwyt na 2 złączki WAGO 221-415 (+5 V i GND), przyklejany do spodu przed DAC-iem: x 158–179,5, y 37,5–103,5 (podgląd `uchwyt_wago_miejsce.png`). Złączki leżą dźwigniami do góry, otworami na przewody w stronę środka obudowy. Napisy +5V i GND są na ściance.
+- `stl/uchwyt_wago.stl`: **2 sztuki**, uchwyty na złączki WAGO 221-415 (30 × 18,8 × 8,6), po jednej z każdej strony gniazda zasilania USB-C. Przyklejasz je od środka do tylnej ścianki: lewy (+5 V, czerwony) x 81–101,5, prawy (GND, czarny) x 123,5–144, od 2 mm nad dnem (z 6) do z 40, pod szczelinami. Złączki stoją pionowo spodem do ścianki, dźwigniami do środka, a otwory na przewody patrzą na zewnątrz, w stronę od gniazda. Podgląd: `uchwyt_wago_miejsce.png`.
 - `stl/probka_ekran.stl`: lewa część przodu z jednym ekranem i słupkami do szybkiej próby.
 
 ## Mocowanie ekranów
