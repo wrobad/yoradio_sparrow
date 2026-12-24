@@ -285,7 +285,7 @@ def esp_holder():
          .text("USB", 3.5, 0.6, fontPath=FONT, halign="center", valign="center"))
     return b.union(t)
 # ---------- UCHWYTY NA ZLACZKI WAGO 221-415 (Adam 24.12: jedna na +5 V, jedna na GND), po jednej z kazdej strony
-# gniazda zasilania USB-C, przyklejane od srodka do TYLNEJ scianki. Jedna czesc drukowana 2 razy (symetryczna).
+# gniazda zasilania USB-C, w obudowie 0.2 wbudowane w tylna scianke od srodka.
 # WAGO 221-415: 30 x 18.8 x 8.6 (karta katalogowa). Spodem do scianki, pionowo (30 mm w gore), dzwigniami do srodka
 # obudowy, otworami na przewody NA ZEWNATRZ (od gniazda); od strony gniazda sa wkrety gniazda (x 104.5 i 120.5).
 WAGO_L, WAGO_D, WAGO_H = 30.0, 18.8, 8.6
@@ -305,8 +305,9 @@ def wago_holder(x0, open_left):
     return b
 wago = wago_holder(WG_XS[0], True)
 wago_2 = wago_holder(WG_XS[1], False)
+back = back.union(wago).union(wago_2)               # 0.2: uchwyty wbudowane w tyl (Adam 24.12), nic nie trzeba kleic
 parts = {"bok_lewy": side, "bok_prawy": side_r, "spod": bottom, "przod": front, "tyl": back,
-         "pokrywa": lid, "dyfuzor": diffuser(*ENC[0]), "listwa_boczna": strip_l, "listwa_boczna_2": strip_r, "listwa_srodkowa": strip_m, "uchwyt_wago": wago, "uchwyt_wago_2": wago_2}
+         "pokrywa": lid, "dyfuzor": diffuser(*ENC[0]), "listwa_boczna": strip_l, "listwa_boczna_2": strip_r, "listwa_srodkowa": strip_m}
 bottom = bottom.union(dac_holder()).union(esp_holder())   # v0.7: podstawki wbudowane w spod
 parts["spod"] = bottom
 if __name__ == "__main__":
