@@ -6,7 +6,7 @@ w lewym ekranie i lista nagrań z odtwarzaniem i usuwaniem. Karta zostaje na sta
 ## Nowe w 0.4
 
 - **Podłączenie karty**: czytnik na płytce lewego ekranu pracuje w trybie SPI (fabryczne zworki H1/H3/H4
-  w pozycji A) na tej samej szynie co obraz tego ekranu. Wystarczy **jeden przewód: SD_CS/D3 → GPIO 47**
+  w pozycji A) na tej samej szynie co obraz tego ekranu. Wystarczy **jeden przewód: SD_CS/D3 → GPIO 38**
   (12. pin w rzędzie z VSYS, licząc od strony USB). SDIO_CLK, SDIO_CMD, D0, D1, D2 – niepodłączone.
   Schemat: [podglad/schemat_karta_sd.png](podglad/schemat_karta_sd.png). Ekran i karta korzystają z tej samej
   blokady szyny SPI, więc mogą działać jednocześnie.
@@ -51,7 +51,7 @@ Sprzęt jak w etapie 0.1 (obudowa 0.1): dwa ekrany ILI9341 2,8″ z dotykiem i j
 - **Wi-Fi z ekranu**: lista znalezionych sieci (od najsilniejszej), hasło z klawiatury ekranowej
   albo pokrętłem (kursor po klawiszach). Udane połączenie zapisuje się w pamięci ESP.
   Bez sieci (lub gdy nie połączy się w 20 s) radio samo otwiera wybór sieci.
-- **Dioda stand-by na przodzie** (GPIO46, zwykła LED 3 mm z opornikiem 100 Ω do GND): świeci, gdy radio
+- **Dioda stand-by na przodzie** (GPIO17, zwykła LED 3 mm z opornikiem 100 Ω do GND): świeci, gdy radio
   nie gra (pauza, wyłącznik czasowy, wyłączone gałką – także w głębokim śnie), gaśnie, gdy gra.
   Włącza się i wyłącza w Ustawienia > Dioda > „Dioda stand-by (przod)”.
 - `sekrety.h` jest teraz opcjonalny – sieć zapisana z menu ma pierwszeństwo.

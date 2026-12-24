@@ -1,5 +1,5 @@
 // RADIO SPARROW SYSTEM - etap 0.4: nagrywanie stacji na kartę SD, lista nagrań (odtwarzanie, usuwanie)
-// Ekrany IPS Waveshare 19804 (ST7789 + XPT2046 na wspólnym SPI), karta w lewym ekranie (SPI, CS = GPIO47).
+// Ekrany IPS Waveshare 19804 (ST7789 + XPT2046 na wspólnym SPI), karta w lewym ekranie (SPI, CS = GPIO38).
 // (etap 0.2 = ta sama funkcjonalność na starych ekranach ILI9341)
 // ESP32-S3-N8R2 + PCM5102 (I2S) + DWA ekrany ILI9341 2.8" z dotykiem + jedno pokrętło
 //

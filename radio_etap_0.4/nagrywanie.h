@@ -65,7 +65,7 @@ inline bool kartaStart() {
     uint8_t t = SD.cardType();
     Serial.printf("Karta SD typ: %s\n", t == CARD_SDHC ? "SDHC/SDXC" : t == CARD_SD ? "SD" : t == CARD_MMC ? "MMC" : "nieznany");
   } else {
-    Serial.println("Karta SD: nie odpowiada (przewod SD_CS->47? karta wlozona? format FAT32?)");
+    Serial.println("Karta SD: nie odpowiada (przewod SD_CS->38? karta wlozona? format FAT32?)");
   }
   kartaDiag = kartaOk ? 0 : (odp == 0x01 ? 2 : 1);
   if (kartaOk && !SD.exists(KATALOG_NAGRAN)) SD.mkdir(KATALOG_NAGRAN);

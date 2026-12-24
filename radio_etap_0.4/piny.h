@@ -59,20 +59,21 @@
 #define PIN_RGB       48     // dioda WS2812 na płytce (tryb i kolor: Ustawienia > Dioda)
 
 // ---------- Dioda stand-by na przodzie (zwykła LED 3 mm) ----------
-// GPIO46 -> opornik 100 Ω -> anoda (dłuższa nóżka) diody, katoda -> GND.
+// GPIO17 -> opornik 100 Ω -> anoda (dłuższa nóżka) diody, katoda -> GND.
+// (24.12.2026 przeniesiona z GPIO46 - na zacisku 46 płytki nie było sygnału)
 // Świeci, gdy radio nie gra (pauza, uśpienie, wyłączone gałką), gaśnie, gdy gra.
-// (GPIO46 to pin startowy: dioda z opornikiem do GND trzyma go nisko, a tak ma być przy starcie)
-#define PIN_LED_STBY  46     // -1 = brak diody
+#define PIN_LED_STBY  17     // -1 = brak diody
 
 // ---------- Karta SD w lewym ekranie Waveshare (tryb SPI, fabryczne zworki H1/H3/H4 w pozycji A) ----------
 // Karta siedzi na tej samej szynie co obraz lewego ekranu (CLK 15, MOSI 7, MISO 3) - dokładamy
-// tylko jeden przewód: SD_CS/D3 (rząd z VSYS, 12. pin od strony USB) -> GPIO47.
+// tylko jeden przewód: SD_CS/D3 (rząd z VSYS, 12. pin od strony USB) -> GPIO38.
+// (24.12.2026 przeniesione z GPIO47 - karta nie dostawała sygnału CS)
 // SDIO_CLK, SDIO_CMD, D0, D1, D2 niepodłączone.
-#define SD_CS         47     // -1 = brak karty
+#define SD_CS         38     // -1 = brak karty
 
 // ---------- Wolne / zarezerwowane ----------
 // 21 - na odbiornik pilota IR (pin RTC: może budzić radio z głębokiego snu)
-// 38, 36, 17, 8 - wolne
+// 36, 8, 46, 47 - wolne (46/47: na płytce z zaciskami brak sygnału, nie używać)
 // 19, 20 - linie natywnego USB (wolno, jeśli wgrywasz przez gniazdo COM/UART)
 //
 // Nie używać: 0, 45 (piny startowe), 43, 44 (TX/RX - programowanie), 26-32 (pamięć Flash/PSRAM)
