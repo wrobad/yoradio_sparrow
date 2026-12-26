@@ -3,30 +3,25 @@
 Autorskie radio internetowe na ESP32-S3 (w stylu yoRadio): dwa ekrany dotykowe 2,8″,
 jedno pokrętło, przetwornik PCM5102, obudowa drukowana w 3D.
 
-![Mapa ekranów radia](radio_etap_0.2/podglad/mapa_ekranow.png)
+![Mapa ekranów radia](radio_v01/podglad/mapa_ekranow.png)
 
 Mapa wszystkich ekranów i sposób poruszania się po nich (lewy ekran: sterowanie, prawy: wyświetlacz,
-menu Ustawienia, pokrętło). Każdy ekran osobno: [radio_etap_0.2/podglad](radio_etap_0.2/podglad).
+menu Ustawienia, pokrętło). Każdy ekran osobno: [radio_v01/podglad](radio_v01/podglad).
 
-## Zawartość
+## Zawartość (wersja ostateczna v01, 2026-12-26)
 
-- [`radio_etap_0.4/`](radio_etap_0.4) – nagrywanie stacji na kartę SD, lista nagrań (odtwarzanie, usuwanie).
-  Opis i podłączenie karty: [radio_etap_0.4/README.md](radio_etap_0.4/README.md).
-- [`radio_etap_0.3/`](radio_etap_0.3) – działające oprogramowanie na ekrany IPS Waveshare 19804 (ST7789 + XPT2046).
-- [`radio_etap_0.2/`](radio_etap_0.2) – działające oprogramowanie na ekrany ILI9341: menu Ustawienia
-  (kategorie Dźwięk, Ekran, Dioda, Radio, Sieć, System) i wybór sieci Wi-Fi z ekranu z klawiaturą.
-  Opis: [radio_etap_0.2/README.md](radio_etap_0.2/README.md).
-- [`radio_etap_0.1/`](radio_etap_0.1) – poprzednia wersja oprogramowania (Arduino). Lewy ekran: sterowanie
-  (Radio, Lista, Ulubione, Korektor, Ustawienia). Prawy ekran: Zegar, Pogoda, Analizator, VU, Kaseta.
-  Piny, biblioteki i pierwsze uruchomienie: [radio_etap_0.1/README.md](radio_etap_0.1/README.md).
-- [`obudowa_0.1/`](obudowa_0.1) – obudowa 225 × 160 × 70 mm: STEP, STL każdej części
-  (drukowane licem do stołu, bez podpór) i skrypt CadQuery w `zrodlo/`.
-  Opis zmian: [obudowa_0.1/README.md](obudowa_0.1/README.md).
+- [`radio_v01/`](radio_v01) – oprogramowanie wgrane do radia (dawniej radio_etap_0.4): ekrany IPS Waveshare 19804,
+  dioda stand-by na GPIO17, karta SD (SD_CS GPIO38, nagrywanie jeszcze nieuruchomione). Opis: [radio_v01/README.md](radio_v01/README.md).
+- [`obudowa_v01/`](obudowa_v01) – obudowa 225 × 160 × 70 mm: przód jedną płytą, boki przykręcane z boku,
+  pokrywa bez wkrętów na wierzchu, WAGO przewodami do góry. STEP, STL, skrypt CadQuery w `zrodlo/`.
+  Opis: [obudowa_v01/README.md](obudowa_v01/README.md).
+
+Starsze wersje są w historii repozytorium.
 
 ## Sprzęt
 
 - ESP32-S3-N8R2 (DevKitC-1, 8 MB flash, 2 MB PSRAM) na płytce z zaciskami śrubowymi
-- 2 × wyświetlacz 2,8″ TFT 240×320 ILI9341 + dotyk XPT2046 („2.8 TFT SPI 240X320 V1.2”)
+- 2 × Waveshare Pico-ResTouch-LCD-2.8 (19804): IPS 240×320 ST7789 + dotyk rezystancyjny XPT2046
 - PCM5102 (PCM5102MK 2.0) z wyjściem RCA
 - enkoder EC11 z przyciskiem, gniazdo zasilania USB-C 5 V
 
@@ -41,6 +36,4 @@ utwórz je według plików `*_przyklad.h`. Od 0.2 `sekrety.h` jest opcjonalny (W
 
 ## Wersje
 
-Stan z 2026-12-20 (radio zmontowane i działające) to **radio_etap_0.1** oprogramowania i **obudowa_0.1**.
-2026-12-21: **radio_etap_0.2** (menu Ustawienia z kategoriami, Wi-Fi z ekranu) – wgrane i sprawdzone w radiu.
-Wcześniejsze próby (radio_etap_0.1–3 dla starego sprzętu, obudowy v0.1–v0.7) są w historii repozytorium.
+**v01 (2026-12-26)** to wersja ostateczna: `radio_v01` + `obudowa_v01`. Wszystkie wcześniejsze wersje (radio_etap_0.1–0.4, obudowy) są w historii repozytorium.
