@@ -90,6 +90,17 @@ const int KL_DOL_X[5] = {2, 51, 100, 203, 246}, KL_DOL_W[5] = {46, 46, 100, 40, 
 
 // Łączenie / pytanie
 uint32_t laczStart = 0, laczKomunikat = 0;
+volatile uint8_t wifiPowod = 0;            // ostatni powód rozłączenia Wi-Fi (kod ESP-IDF)
+
+inline const char* wifiPowodTekst() {
+  switch (wifiPowod) {
+    case 2: case 15: case 202: case 204: case 205: case 210: return "Ruter odrzucil haslo - sprawdz je.";
+    case 201:                    return "Nie widze tej sieci (2,4 GHz?).";
+    case 200: case 4: case 8:    return "Ruter zerwal polaczenie - sprobuj ponownie.";
+    case 0:                      return "Brak odpowiedzi rutera.";
+    default: { static char b[40]; snprintf(b, sizeof(b), "Blad polaczenia (kod %u).", wifiPowod); return b; }
+  }
+}
 int      laczWynik = 0;                   // 0 = trwa, 1 = OK, -1 = błąd
 int      pytanie = POTW_RESTART, pytKursor = 0;
 const char* pytTekst = "";
@@ -636,18 +647,33 @@ inline void rysujLaczenie() {
                              tft.drawString(WiFi.localIP().toString(), E_W / 2, 140); }
   else                     { tft.setTextColor(kol::widmoCzer); tft.drawString("Nie udalo sie polaczyc", E_W / 2, 110);
                              tft.setFont(&fonts::Font2); tft.setTextColor(kol::tekst);
-                             tft.drawString("Sprawdz haslo. Wracam do poprzedniej sieci.", E_W / 2, 140); }
+                             tft.drawString(wifiPowodTekst(), E_W / 2, 140); }
+}
+
+// Zatrzymuje trwające łączenie (np. ze starą siecią), żeby nowe dane zostały przyjęte.
+// Bez tego ESP odrzuca nową konfigurację: "sta is connecting, cannot set config".
+inline void wifiZatrzymajLaczenie() {
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect(false, true);                     // zostaw Wi-Fi włączone, zapomnij poprzednią sieć
+  for (int i = 0; i < 30 && WiFi.status() == WL_CONNECTED; i++) delay(50);
+  delay(300);
 }
 
 void laczZSiecia(const String& ssid, const String& haslo) {
   podekran = PE_LACZ;
   klawSsid = ssid; klawTekst = haslo;
   laczWynik = 0; laczStart = millis(); laczKomunikat = 0;
+  wifiPowod = 0;
   wifiZajete = true;
   rysujLaczenie();
-  WiFi.disconnect();
-  delay(100);
-  WiFi.begin(ssid.c_str(), haslo.c_str());
+  wifiZatrzymajLaczenie();
+  wl_status_t st = WL_CONNECT_FAILED;
+  for (int i = 0; i < 5; i++) {                     // gdyby ESP jeszcze kończył poprzednią próbę
+    st = WiFi.begin(ssid.c_str(), haslo.c_str());
+    if (st != WL_CONNECT_FAILED) break;
+    delay(400);
+  }
+  Serial.printf("Wi-Fi: lacze z \"%s\" (haslo %u znakow), begin=%d\n", ssid.c_str(), (unsigned)haslo.length(), (int)st);
 }
 
 void zamknijPodekran();
@@ -657,6 +683,7 @@ inline void laczSprawdz() {
     if (WiFi.status() == WL_CONNECTED) {
       laczWynik = 1;
       wifiSsid = klawSsid; wifiHaslo = klawTekst;
+      WiFi.setAutoReconnect(true);
       Preferences p; p.begin("wifi", false); p.putString("ssid", wifiSsid); p.putString("haslo", wifiHaslo); p.end();
       Serial.printf("Wi-Fi: polaczono z %s, zapisano\n", wifiSsid.c_str());
       rysujLaczenie();
@@ -667,6 +694,8 @@ inline void laczSprawdz() {
       laczKomunikat = millis();
       WiFi.disconnect();
       delay(100);
+      Serial.printf("Wi-Fi: nie udalo sie, powod %u\n", wifiPowod);
+      wifiZatrzymajLaczenie();
       if (wifiSsid.length()) WiFi.begin(wifiSsid.c_str(), wifiHaslo.c_str());   // wracamy do poprzedniej
     }
     return;

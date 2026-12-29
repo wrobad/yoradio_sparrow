@@ -885,6 +885,10 @@ void setup() {
   WiFi.setHostname("sparrow");                       // przed WiFi.mode
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
+    wifiPowod = info.wifi_sta_disconnected.reason;
+    Serial.printf("Wi-Fi: rozlaczono, powod %u\n", wifiPowod);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   if (wifiSsid.length()) WiFi.begin(wifiSsid.c_str(), wifiHaslo.c_str());
   else napisStartowy(tft, "Brak zapisanej sieci Wi-Fi");
   // Czekamy najwyżej 20 s - bez sieci otwiera się wybór sieci w Ustawieniach
@@ -951,8 +955,14 @@ void loop() {
     if (wifiZajete) {
       // skanowanie / łączenie z menu Ustawienia - nie przeszkadzamy
     } else if (WiFi.status() != WL_CONNECTED) {
-      Serial.println("Wi-Fi zerwane, lacze ponownie...");
-      if (wifiSsid.length()) WiFi.begin(wifiSsid.c_str(), wifiHaslo.c_str());
+      // begin() w trakcie trwającej próby kończy się błędem "sta is connecting, cannot set config",
+      // dlatego najpierw przerywamy bieżącą próbę
+      if (wifiSsid.length()) {
+        Serial.printf("Wi-Fi zerwane (powod %u), lacze ponownie z %s...\n", wifiPowod, wifiSsid.c_str());
+        WiFi.disconnect(false, false);
+        delay(100);
+        WiFi.begin(wifiSsid.c_str(), wifiHaslo.c_str());
+      }
     } else if (!graPlik && !pauza && !audio.isRunning() && millis() - tPolaczenia > 15000) {
       grajStacje(stacja);
     }
